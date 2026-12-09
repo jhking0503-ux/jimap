@@ -1,6 +1,8 @@
 import { StatusBar } from 'expo-status-bar';
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BottomNav } from './src/components/BottomNav';
 import { Nyangban } from './src/components/Nyangban';
 import { SubwayCard } from './src/components/SubwayCard';
 import { TodayMap } from './src/components/TodayMap';
@@ -12,41 +14,70 @@ import { judge, walkMeters } from './src/transit/runOrNot';
 import { useTheme } from './src/theme';
 import { pathLengthMeters } from './src/utils/geo';
 
-/**
- * 홈 화면 (임시 배치). 걸음 수·카드 위치 같은 레이아웃은 UI/UX 안이 정해지면 바꾼다.
- * 지금은 냥반 캐릭터와 밤산책 라임 컬러만 공통으로 입힌 상태.
- */
 export default function App() {
+  return (
+    <SafeAreaProvider>
+      <Home />
+    </SafeAreaProvider>
+  );
+}
+
+/** 홈 화면 확정안 A: 지도 꽉 채우기 + 하단 기록 카드 + 오른쪽 아래 냥반 */
+function Home() {
   const t = useTheme();
+  const insets = useSafeAreaInsets();
   const steps = useTodaySteps();
   const walk = useWalkTracker();
   const subway = useDaeheungSubway();
+  const [showSubway, setShowSubway] = useState(false);
 
-  const meters = walk.day.segments.reduce((sum, s) => sum + pathLengthMeters(s), 0);
-  const km = (meters / 1000).toFixed(2);
+  const km = (walk.day.segments.reduce((sum, s) => sum + pathLengthMeters(s), 0) / 1000).toFixed(1);
   const message = steps.error ?? walk.error ?? (steps.available === false ? '이 기기는 만보기를 지원하지 않아요' : null);
 
-  const next = subway.arrivals.find((a) => a.secondsLeft != null);
+  const next = subway.arrivals
+    .filter((a) => a.secondsLeft != null)
+    .sort((a, b) => a.secondsLeft! - b.secondsLeft!)[0];
   const verdict = next && subway.here ? judge(next.secondsLeft!, walkMeters(subway.here)) : null;
   const { mood, line } = pickMood({ steps: steps.steps, tracking: walk.tracking, verdict });
+  const subwayStat = next ? `${Math.max(1, Math.round(next.secondsLeft! / 60))}분` : '-';
 
   return (
-    <SafeAreaProvider>
-      <View style={[styles.container, { backgroundColor: t.bg }]}>
-        <TodayMap segments={walk.day.segments} />
-        <SafeAreaView style={styles.overlay} pointerEvents="box-none">
-          <View style={[styles.card, { backgroundColor: t.card, borderColor: t.border }]}>
-            <Text style={[styles.label, { color: t.sub }]}>오늘 걸음</Text>
-            <Text style={[styles.steps, { color: t.text }]}>{steps.steps.toLocaleString()}보</Text>
-            <Text style={[styles.sub, { color: t.limeText }]}>걸은 길 {km}km</Text>
-            {message && <Text style={[styles.error, { color: t.error }]}>{message}</Text>}
-          </View>
+    <View style={[styles.container, { backgroundColor: t.bg }]}>
+      <TodayMap segments={walk.day.segments} />
+
+      <View style={[styles.topBar, { top: insets.top + 8 }]}>
+        <View style={[styles.pill, { backgroundColor: t.bg + 'D9' }]}>
+          <Text style={[styles.pillText, { color: t.text }]}>대흥동 · 오늘</Text>
+        </View>
+        <Pressable
+          style={[styles.pill, { backgroundColor: t.bg + 'D9' }]}
+          onPress={() => setShowSubway((v) => !v)}
+          accessibilityRole="button"
+          accessibilityLabel="대흥역 뛸까 말까 보기"
+        >
+          <Text style={[styles.pillText, { color: t.limeText }]}>대흥역 {showSubway ? '닫기' : '뛸까 말까'}</Text>
+        </Pressable>
+      </View>
+      {showSubway && (
+        <View style={[styles.subway, { top: insets.top + 56 }]}>
           <SubwayCard {...subway} onRefresh={subway.refresh} />
-          <View style={styles.character} pointerEvents="none">
-            <Nyangban mood={mood} line={line} />
+        </View>
+      )}
+
+      <View style={styles.bottom} pointerEvents="box-none">
+        <View style={styles.character} pointerEvents="none">
+          <Nyangban mood={mood} line={line} size={64} align="right" />
+        </View>
+        <View style={[styles.sheet, { backgroundColor: t.card, borderColor: t.border }]}>
+          <View style={[styles.handle, { backgroundColor: t.border }]} />
+          <View style={styles.stats}>
+            <Stat value={`${steps.steps.toLocaleString()}보`} label="오늘 걸음" color={t.limeText} big />
+            <Stat value={`${km}km`} label="걸은 길" color={t.text} />
+            <Stat value={subwayStat} label="대흥역 다음 열차" color={t.text} />
           </View>
+          {message && <Text style={[styles.error, { color: t.error }]}>{message}</Text>}
           <Pressable
-            style={[styles.button, { backgroundColor: walk.tracking ? t.card : t.lime, borderColor: t.border }]}
+            style={[styles.button, { backgroundColor: walk.tracking ? t.bg : t.lime, borderColor: t.border }]}
             onPress={walk.tracking ? walk.stop : walk.start}
             accessibilityRole="button"
           >
@@ -54,22 +85,41 @@ export default function App() {
               {walk.tracking ? '산책 끝' : '나가볼까?'}
             </Text>
           </Pressable>
-        </SafeAreaView>
-        <StatusBar style={t.bg === '#11151F' ? 'light' : 'dark'} />
+        </View>
+        <BottomNav bottomInset={insets.bottom} />
       </View>
-    </SafeAreaProvider>
+      <StatusBar style={t.bg === '#11151F' ? 'light' : 'dark'} />
+    </View>
+  );
+}
+
+function Stat({ value, label, color, big }: { value: string; label: string; color: string; big?: boolean }) {
+  const t = useTheme();
+  return (
+    <View style={styles.stat}>
+      <Text style={[styles.statValue, { color, fontSize: big ? 24 : 22 }]} numberOfLines={1} adjustsFontSizeToFit>
+        {value}
+      </Text>
+      <Text style={[styles.statLabel, { color: t.sub }]}>{label}</Text>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  overlay: { flex: 1, padding: 16 },
-  card: { borderRadius: 16, padding: 16, borderWidth: 1 },
-  label: { fontSize: 13 },
-  steps: { fontSize: 36, fontWeight: '700' },
-  sub: { fontSize: 15, marginTop: 4, fontWeight: '600' },
-  error: { fontSize: 13, marginTop: 8 },
-  character: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  button: { borderRadius: 28, paddingVertical: 16, alignItems: 'center', marginBottom: 8, borderWidth: 1 },
-  buttonText: { fontSize: 18, fontWeight: '700' },
+  topBar: { position: 'absolute', left: 14, right: 14, flexDirection: 'row', justifyContent: 'space-between' },
+  pill: { borderRadius: 99, paddingHorizontal: 14, paddingVertical: 8, minHeight: 36, justifyContent: 'center' },
+  pillText: { fontSize: 13, fontWeight: '600' },
+  subway: { position: 'absolute', left: 10, right: 10 },
+  bottom: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  character: { alignItems: 'flex-end', paddingRight: 14, marginBottom: 8 },
+  sheet: { marginHorizontal: 10, marginBottom: 10, borderRadius: 22, borderWidth: 1, padding: 16, paddingTop: 12, gap: 12 },
+  handle: { width: 40, height: 5, borderRadius: 99, alignSelf: 'center' },
+  stats: { flexDirection: 'row', gap: 8 },
+  stat: { flex: 1, gap: 2 },
+  statValue: { fontWeight: '800' },
+  statLabel: { fontSize: 12 },
+  error: { fontSize: 13 },
+  button: { borderRadius: 16, minHeight: 48, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
+  buttonText: { fontSize: 17, fontWeight: '700' },
 });

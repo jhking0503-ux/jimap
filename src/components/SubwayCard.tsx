@@ -49,7 +49,7 @@ export function SubwayCard({ arrivals, here, loading, error, onRefresh }: Props)
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: 16, padding: 14, marginTop: 10, borderWidth: 1 },
+  card: { borderRadius: 16, padding: 14, borderWidth: 1 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   title: { fontSize: 16, fontWeight: '700' },
   refresh: { fontSize: 13 },

@@ -2,13 +2,13 @@ import { Image, StyleSheet, Text, View } from 'react-native';
 import { NYANGBAN_FACES, type Mood } from '../character/faces';
 import { useTheme } from '../theme';
 
-export function Nyangban({ mood, line, size = 140 }: { mood: Mood; line: string; size?: number }) {
+export function Nyangban({ mood, line, size = 140, align = 'center' }: { mood: Mood; line: string; size?: number; align?: 'center' | 'right' }) {
   const t = useTheme();
   return (
-    <View style={styles.wrap}>
+    <View style={{ alignItems: align === 'right' ? 'flex-end' : 'center' }}>
       <View style={[styles.bubble, { backgroundColor: t.bubble }]}>
         <Text style={[styles.line, { color: t.onBubble }]}>{line}</Text>
-        <View style={[styles.tail, { borderTopColor: t.bubble }]} />
+        <View style={[styles.tail, { borderTopColor: t.bubble }, align === 'right' && { alignSelf: 'flex-end', right: size / 2 - 8 }]} />
       </View>
       <Image
         source={{ uri: NYANGBAN_FACES[mood] }}
@@ -20,9 +20,8 @@ export function Nyangban({ mood, line, size = 140 }: { mood: Mood; line: string;
 }
 
 const styles = StyleSheet.create({
-  wrap: { alignItems: 'center' },
-  bubble: { borderRadius: 16, paddingHorizontal: 16, paddingVertical: 10, maxWidth: 280, marginBottom: 10 },
-  line: { fontSize: 16, fontWeight: '600', textAlign: 'center' },
+  bubble: { borderRadius: 16, paddingHorizontal: 12, paddingVertical: 7, maxWidth: 220, marginBottom: 8 },
+  line: { fontSize: 14, fontWeight: '600', textAlign: 'center' },
   tail: {
     position: 'absolute', bottom: -8, alignSelf: 'center', width: 0, height: 0,
     borderLeftWidth: 8, borderRightWidth: 8, borderTopWidth: 8,
