@@ -8,11 +8,16 @@ import { useTheme } from '../theme';
 
 /**
  * 가벼운 지도: 지도 부품(네이티브 모듈) 없이 지도 타일 이미지만 깔고, 걸은 길을 그 위에 그린다.
- * - 타일: Esri 회색 캔버스 지도 (키 없음, 테스트용). 정식 지도는 따로 결정
+ * - 타일: 오픈스트리트맵 표준 타일 (무료, 키 없음). 개발·테스트용으로만 쓴다:
+ *   OSM 타일 정책상 앱 배포처럼 많이 쓰는 건 금지라, 출시 전 MapLibre + OpenFreeMap으로 바꾼다.
+ *   (Esri 회색 지도는 대흥동 확대 단계에서 "Map data not yet available"만 나와서 교체)
+ * - 다크 모드는 타일 위에 반투명 남색을 덮어 밤 느낌만 낸다
  * - 지금은 이동·확대 없이 현재 위치 중심 고정
  */
 const ZOOM = 16;
 const TILE = 256;
+// OSM 타일 서버는 앱을 알아볼 수 있는 User-Agent를 요구한다
+const TILE_HEADERS = { 'User-Agent': 'jiman-app/0.1 (dev test, Expo)' };
 
 function project({ latitude, longitude }: LatLng) {
   const n = 2 ** ZOOM;
@@ -47,7 +52,7 @@ export function TodayMap({ segments, here, visited, farm = [], foods = [], selec
     return { x: w.x - originX, y: w.y - originY };
   };
 
-  const style = t.bg === '#11151F' ? 'World_Dark_Gray_Base' : 'World_Light_Gray_Base';
+  const dark = t.bg === '#11151F';
   const tiles: { key: string; uri: string; left: number; top: number }[] = [];
   if (size.w > 0) {
     const x0 = Math.floor(originX / TILE), x1 = Math.floor((originX + size.w) / TILE);
@@ -56,7 +61,7 @@ export function TodayMap({ segments, here, visited, farm = [], foods = [], selec
       for (let y = y0; y <= y1; y++)
         tiles.push({
           key: `${x}-${y}`,
-          uri: `https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/${style}/MapServer/tile/${ZOOM}/${y}/${x}`,
+          uri: `https://tile.openstreetmap.org/${ZOOM}/${x}/${y}.png`,
           left: x * TILE - originX,
           top: y * TILE - originY,
         });
@@ -76,8 +81,13 @@ export function TodayMap({ segments, here, visited, farm = [], foods = [], selec
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: t.bg }]} onLayout={onLayout} pointerEvents="box-none">
       {tiles.map((tl) => (
-        <Image key={tl.key} source={{ uri: tl.uri }} style={{ position: 'absolute', left: tl.left, top: tl.top, width: TILE, height: TILE }} />
+        <Image
+          key={tl.key}
+          source={{ uri: tl.uri, headers: TILE_HEADERS }}
+          style={{ position: 'absolute', left: tl.left, top: tl.top, width: TILE, height: TILE }}
+        />
       ))}
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: t.bg, opacity: dark ? 0.55 : 0.12 }]} />
       {lines.map((l) => (
         <View
           key={l.key}
@@ -111,7 +121,7 @@ export function TodayMap({ segments, here, visited, farm = [], foods = [], selec
         return <Text key={f.id} pointerEvents="none" style={[styles.farm, { left: s.x - 8, top: s.y - 10, color: t.stamp }]}>✦</Text>;
       })}
       <View style={[styles.me, { left: me.x - 8, top: me.y - 8, borderColor: t.bg, backgroundColor: t.place }]} />
-      <Text style={[styles.credit, { color: t.sub }]}>Esri, HERE, Garmin, © OpenStreetMap</Text>
+      <Text style={[styles.credit, { color: t.sub }]}>© OpenStreetMap contributors</Text>
     </View>
   );
 }
