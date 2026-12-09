@@ -32,10 +32,10 @@ export async function getWeather(): Promise<Weather | null> {
 /** 날씨 한마디 (WMO 날씨 코드 기준) */
 export function weatherLine(w: Weather): string {
   const t = Math.round(w.temp);
-  if (w.code >= 71 && w.code <= 77) return '눈 온다. 갓에 눈 쌓이는 건 양반의 멋이니라.';
-  if (w.rain > 0 || (w.code >= 51 && w.code <= 67) || w.code >= 80) return '비 온다. 우산 챙겨라, 갓은 내가 쓰마.';
-  if (t <= 0) return `${t}도. 시베리아로구나. 목도리 두르고 짧게라도 나가자.`;
-  if (t >= 30) return `${t}도. 더위 먹겠다. 그늘길로만 다니자.`;
-  if (w.code <= 1) return `${t}도에 맑음. 이런 날 집에 있으면 주옥같은 날 버리는 거다.`;
-  return `${t}도, 흐림. 걷기엔 딱 좋구먼.`;
+  if (w.code >= 71 && w.code <= 77) return '눈 온다. 갓에 쌓인다.';
+  if (w.rain > 0 || (w.code >= 51 && w.code <= 67) || w.code >= 80) return '비 온다. 우산.';
+  if (t <= 0) return `${t}도. 시베리아다.`;
+  if (t >= 30) return `${t}도. 더위 먹겠다.`;
+  if (w.code <= 1) return `${t}도, 맑다. 나가자.`;
+  return `${t}도, 흐림. 걷기 딱.`;
 }

@@ -51,7 +51,7 @@ function Home() {
   const toggle = (d: 'steps' | 'path') => setDetail((cur) => (cur === d ? null : d));
   useEffect(() => {
     if (!arrived) return;
-    const id = setTimeout(() => setArrived(null), 12_000);
+    const id = setTimeout(() => setArrived(null), 4_000);
     return () => clearTimeout(id);
   }, [arrived]);
   const weather = useWeather();
@@ -70,7 +70,7 @@ function Home() {
     fullness,
     weatherLine: weather ? weatherLine(weather) : null,
   });
-  const { mood, line } = arrived ? { mood: 'early' as const, line: `${arrived.name} 도착. 밥 먹었다. ${arrived.story}` } : picked;
+  const { mood, line } = arrived ? { mood: 'early' as const, line: `${arrived.name}. 밥 먹었다.` } : picked;
   const subwayStat = next ? `${Math.max(1, Math.round(next.secondsLeft! / 60))}분` : '-';
 
   return (
@@ -97,7 +97,7 @@ function Home() {
       )}
 
       <View style={styles.bottom} pointerEvents="box-none">
-        <View style={styles.character} pointerEvents="none">
+        <View style={styles.character} pointerEvents="box-none">
           <Nyangban mood={mood} line={line} size={64} align="right" fullness={fullness} />
         </View>
         <View style={[styles.sheet, { backgroundColor: t.card, borderColor: t.border }]}>
