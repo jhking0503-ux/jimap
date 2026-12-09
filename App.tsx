@@ -43,7 +43,7 @@ function Home() {
 
   return (
     <View style={[styles.container, { backgroundColor: t.bg }]}>
-      <TodayMap segments={walk.day.segments} />
+      <TodayMap segments={walk.day.segments} here={subway.here} />
 
       <View style={[styles.topBar, { top: insets.top + 8 }]}>
         <View style={[styles.pill, { backgroundColor: t.bg + 'D9' }]}>
