@@ -7,7 +7,9 @@ import { scheduleNags } from '../character/nag';
 export function useHunger(todaySteps: number) {
   const [state, setState] = useState<HungerState | null>(null);
   const ref = useRef<HungerState | null>(null);
-  ref.current = state;
+  useEffect(() => {
+    ref.current = state;
+  });
 
   useEffect(() => {
     loadHunger().then(setState);

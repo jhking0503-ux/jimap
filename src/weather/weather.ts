@@ -5,10 +5,10 @@ import { DAEHEUNG_CENTER } from '../utils/geo';
  * 대흥동 현재 날씨와 미세먼지. Open-Meteo (무료, 키 없음, 비상업 용도).
  * 1시간 캐시라 하루 많아야 24번 호출. 상업 출시 전엔 기상청 단기예보(무료, 키 필요)로 교체.
  */
-const KEY = 'weather:daeheung';
+const KEY = 'weather:daeheung:v2';
 const TTL = 60 * 60_000;
 
-export type Weather = { temp: number; code: number; rain: number; pm10: number | null; pm25: number | null; at: number };
+export type Weather = { temp: number; feels?: number; wind?: number; code: number; rain: number; pm10: number | null; pm25: number | null; at: number };
 
 export async function getWeather(): Promise<Weather | null> {
   const cached = await AsyncStorage.getItem(KEY);
@@ -18,9 +18,9 @@ export async function getWeather(): Promise<Weather | null> {
   }
   try {
     const { latitude, longitude } = DAEHEUNG_CENTER;
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,weather_code,precipitation&timezone=Asia%2FSeoul`;
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,apparent_temperature,wind_speed_10m,weather_code,precipitation&wind_speed_unit=ms&timezone=Asia%2FSeoul`;
     const res = await fetch(url);
-    const j = (await res.json()) as { current: { temperature_2m: number; weather_code: number; precipitation: number } };
+    const j = (await res.json()) as { current: { temperature_2m: number; apparent_temperature: number; wind_speed_10m: number; weather_code: number; precipitation: number } };
     // 미세먼지: Open-Meteo 대기질 (무료, 키 없음). 실패해도 날씨는 보여준다
     let pm10: number | null = null;
     let pm25: number | null = null;
@@ -32,7 +32,7 @@ export async function getWeather(): Promise<Weather | null> {
       pm10 = a.current.pm10;
       pm25 = a.current.pm2_5;
     } catch {}
-    const w = { temp: j.current.temperature_2m, code: j.current.weather_code, rain: j.current.precipitation, pm10, pm25, at: Date.now() };
+    const w = { temp: j.current.temperature_2m, feels: j.current.apparent_temperature, wind: j.current.wind_speed_10m, code: j.current.weather_code, rain: j.current.precipitation, pm10, pm25, at: Date.now() };
     await AsyncStorage.setItem(KEY, JSON.stringify(w));
     return w;
   } catch {

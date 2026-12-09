@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Image, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import type { Food } from '../places/food';
 import type { WalkPoint } from '../storage/walkStore';
 import { PLACES } from '../places/daeheung';
 import { DAEHEUNG_CENTER, type LatLng } from '../utils/geo';
@@ -21,9 +22,17 @@ function project({ latitude, longitude }: LatLng) {
   return { x: x * TILE, y: y * TILE }; // 월드 픽셀
 }
 
-type Props = { segments: WalkPoint[][]; here?: LatLng | null; visited?: Set<string> };
+type Props = {
+  segments: WalkPoint[][];
+  here?: LatLng | null;
+  visited?: Set<string>;
+  farm?: (LatLng & { id: string })[];
+  foods?: Food[];
+  selectedFood?: string | null;
+  onPickFood?: (f: Food) => void;
+};
 
-export function TodayMap({ segments, here, visited }: Props) {
+export function TodayMap({ segments, here, visited, farm = [], foods = [], selectedFood, onPickFood }: Props) {
   const t = useTheme();
   const [size, setSize] = useState({ w: 0, h: 0 });
   const onLayout = (e: LayoutChangeEvent) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height });
@@ -65,7 +74,7 @@ export function TodayMap({ segments, here, visited }: Props) {
   const me = toScreen(center);
 
   return (
-    <View style={[StyleSheet.absoluteFill, { backgroundColor: t.bg }]} onLayout={onLayout} pointerEvents="none">
+    <View style={[StyleSheet.absoluteFill, { backgroundColor: t.bg }]} onLayout={onLayout} pointerEvents="box-none">
       {tiles.map((tl) => (
         <Image key={tl.key} source={{ uri: tl.uri }} style={{ position: 'absolute', left: tl.left, top: tl.top, width: TILE, height: TILE }} />
       ))}
@@ -80,6 +89,27 @@ export function TodayMap({ segments, here, visited }: Props) {
         const done = visited?.has(p.id);
         return <View key={p.id} style={[styles.place, { left: s.x - 7, top: s.y - 7, borderColor: t.bg, backgroundColor: done ? t.stamp : t.place }]} />;
       })}
+      {foods.map((f) => {
+        const s = toScreen(f);
+        if (s.x < -10 || s.y < -10 || s.x > size.w + 10 || s.y > size.h + 10) return null;
+        const on = f.id === selectedFood;
+        const cert = !!f.certs?.length;
+        // 먹을 곳: 작은 점. 인증 가게는 도장색, 고르면 크게
+        return (
+          <Pressable
+            key={f.id}
+            onPress={() => onPickFood?.(f)}
+            hitSlop={10}
+            accessibilityLabel={`${f.name} 보기`}
+            style={[styles.food, on && styles.foodOn, { left: s.x - (on ? 8 : 5), top: s.y - (on ? 8 : 5), backgroundColor: cert ? t.stamp : t.text, borderColor: t.bg }]}
+          />
+        );
+      })}
+      {farm.map((f) => {
+        const s = toScreen(f);
+        // 파밍 포인트: 작은 반짝이. 밟으면 사라진다
+        return <Text key={f.id} pointerEvents="none" style={[styles.farm, { left: s.x - 8, top: s.y - 10, color: t.stamp }]}>✦</Text>;
+      })}
       <View style={[styles.me, { left: me.x - 8, top: me.y - 8, borderColor: t.bg, backgroundColor: t.place }]} />
       <Text style={[styles.credit, { color: t.sub }]}>Esri, HERE, Garmin, © OpenStreetMap</Text>
     </View>
@@ -89,6 +119,9 @@ export function TodayMap({ segments, here, visited }: Props) {
 const styles = StyleSheet.create({
   line: { position: 'absolute', height: 6, borderRadius: 3 },
   place: { position: 'absolute', width: 14, height: 14, borderRadius: 7, borderWidth: 3 },
+  food: { position: 'absolute', width: 10, height: 10, borderRadius: 5, borderWidth: 2, opacity: 0.85 },
+  foodOn: { width: 16, height: 16, borderRadius: 8, opacity: 1 },
+  farm: { position: 'absolute', fontSize: 16, fontWeight: '900' },
   me: { position: 'absolute', width: 16, height: 16, borderRadius: 8, borderWidth: 3 },
   credit: { position: 'absolute', left: 16, top: 104, fontSize: 9, opacity: 0.7 },
 });

@@ -14,7 +14,9 @@ export function useWalkTracker() {
   const [error, setError] = useState<string | null>(null);
   const subRef = useRef<Location.LocationSubscription | null>(null);
   const dayRef = useRef(day);
-  dayRef.current = day;
+  useEffect(() => {
+    dayRef.current = day;
+  });
 
   useEffect(() => {
     loadDay(localDateKey()).then(setDay);

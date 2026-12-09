@@ -13,7 +13,9 @@ type Visits = Record<string, string>;
 export function useCheckIns(position: LatLng | null, onCheckIn: (p: Place) => void) {
   const [visits, setVisits] = useState<Visits>({});
   const cb = useRef(onCheckIn);
-  cb.current = onCheckIn;
+  useEffect(() => {
+    cb.current = onCheckIn;
+  });
 
   useEffect(() => {
     AsyncStorage.getItem(KEY).then((raw) => raw && setVisits(JSON.parse(raw)));
@@ -38,5 +40,5 @@ export function useCheckIns(position: LatLng | null, onCheckIn: (p: Place) => vo
 
   const visitedEver = new Set(Object.keys(visits));
   const visitedToday = new Set(Object.entries(visits).filter(([, d]) => d === localDateKey()).map(([id]) => id));
-  return { visitedEver, visitedToday };
+  return { visitedEver, visitedToday, visits };
 }

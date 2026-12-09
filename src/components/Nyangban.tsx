@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { NYANGBAN_FACES, type Mood } from '../character/faces';
-import { QUIPS } from '../character/mood';
 import { useTheme } from '../theme';
 
 const SHOW_MS = 3500; // 말풍선은 3.5초만
@@ -15,9 +14,17 @@ export function Nyangban({
   size = 64,
   align = 'center',
   fullness = null,
+  lineId = 0,
+  onIdle,
+  onTap,
+  badge,
 }: {
   mood: Mood;
   line: string;
+  lineId?: number;
+  onIdle: () => string;
+  onTap: () => string;
+  badge?: string;
   size?: number;
   align?: 'center' | 'right';
   fullness?: number | null;
@@ -34,16 +41,15 @@ export function Nyangban({
 
   // 상황이 바뀌면(배고픔, 도착 등) 한 번 말한다
   useEffect(() => {
-    say(line);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [line]);
+    if (line) say(line);
+  }, [line, lineId]);
 
   // 가끔 혼자 깐족
   useEffect(() => {
     let id: ReturnType<typeof setTimeout>;
     const loop = () => {
       id = setTimeout(() => {
-        say(Math.random() < 0.5 ? line : QUIPS[Math.floor(Math.random() * QUIPS.length)]);
+        say(onIdle());
         loop();
       }, IDLE_MIN_MS + Math.random() * (IDLE_MAX_MS - IDLE_MIN_MS));
     };
@@ -53,7 +59,7 @@ export function Nyangban({
       if (hideTimer.current) clearTimeout(hideTimer.current);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [line]);
+  }, []);
 
   const right = align === 'right';
   return (
@@ -69,12 +75,13 @@ export function Nyangban({
         <View style={styles.bubbleSpace} />
       )}
       <Pressable
-        onPress={() => say(QUIPS[Math.floor(Math.random() * QUIPS.length)])}
+        onPress={() => say(onTap())}
         accessibilityRole="button"
         accessibilityLabel="골목 냥반, 누르면 한마디"
         hitSlop={8}
       >
         <Image source={{ uri: NYANGBAN_FACES[mood] }} style={{ width: size, height: size }} />
+        {badge ? <Text style={[styles.badge, { fontSize: size / 4 }]}>{badge}</Text> : null}
       </Pressable>
       {fullness != null && (
         <View style={[styles.gauge, { width: size, backgroundColor: t.border }]} accessibilityLabel={`배부름 ${fullness}`}>
@@ -94,5 +101,6 @@ const styles = StyleSheet.create({
     borderLeftWidth: 6, borderRightWidth: 6, borderTopWidth: 6,
     borderLeftColor: 'transparent', borderRightColor: 'transparent',
   },
+  badge: { position: 'absolute', right: -4, bottom: -2 },
   gauge: { height: 5, borderRadius: 3, overflow: 'hidden', marginTop: 4 },
 });

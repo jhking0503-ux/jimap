@@ -14,7 +14,7 @@ function Row({ label, value }: { label: string; value: string }) {
 }
 
 /** 오늘 걸음을 누르면: 냥반 밥 내역 */
-export function StepsDetail({ steps, fullness, visitedToday }: { steps: number; fullness: number | null; visitedToday: number }) {
+export function StepsDetail({ steps, fullness, visitedToday, stepXp, level }: { steps: number; fullness: number | null; visitedToday: number; stepXp: number; level: string }) {
   const t = useTheme();
   const hoursLeft = fullness != null ? Math.max(0, (fullness - 30) / DECAY_PER_HOUR) : null;
   return (
@@ -22,8 +22,11 @@ export function StepsDetail({ steps, fullness, visitedToday }: { steps: number; 
       <Row label="냥반 배부름" value={fullness != null ? `${fullness} / 100` : '-'} />
       <Row label="걸음으로 먹은 밥" value={`+${Math.floor(steps / 50)}`} />
       <Row label="장소 들러서 먹은 밥" value={`+${visitedToday * 15} (${visitedToday}곳)`} />
+      <Row label="냥반 레벨" value={level} />
+      <Row label="걸음 경험치 (하루 최대 150)" value={`+${stepXp}`} />
+      <Row label="다음 간식까지" value={`${(3000 - (steps % 3000)).toLocaleString()}보`} />
       <Row label="다시 배고파지기까지" value={hoursLeft == null ? '-' : hoursLeft === 0 ? '지금 배고픔' : `약 ${Math.round(hoursLeft)}시간`} />
-      <Text style={[styles.note, { color: t.sub }]}>1,000보 걸으면 밥 20칸, 장소에 들르면 15칸. 집에선 안 차요.</Text>
+      <Text style={[styles.note, { color: t.sub }]}>1,000보에 밥 20칸, 장소 들르면 15칸. 100보에 경험치 1. 집에선 안 차요.</Text>
     </View>
   );
 }

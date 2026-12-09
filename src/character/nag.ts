@@ -1,5 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import { msUntil } from './hunger';
+import { sunTimes } from '../weather/sun';
+import { DAEHEUNG_CENTER } from '../utils/geo';
 
 /**
  * 듀오링고식 조르기: 배가 고파지는 시점에 맞춰 로컬 알림을 미리 예약한다 (서버 없음, 무료).
@@ -28,16 +30,38 @@ function politeTime(at: number): number {
 export async function scheduleNags(fullness: number) {
   const perm = await Notifications.requestPermissionsAsync();
   if (!perm.granted) return;
-  await Notifications.cancelAllScheduledNotificationsAsync();
   const now = Date.now();
   let last = 0;
-  for (const n of NAGS) {
+  for (const [i, n] of NAGS.entries()) {
+    await Notifications.cancelScheduledNotificationAsync(`nag-${i}`).catch(() => {});
     let at = politeTime(now + Math.max(msUntil(fullness, n.below), 10 * 60_000));
     if (at <= last) at = last + 60 * 60_000; // 같은 시각에 몰리지 않게 1시간 간격
     last = at;
     await Notifications.scheduleNotificationAsync({
+      identifier: `nag-${i}`,
       content: { title: n.title, body: n.body },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at },
     });
   }
+}
+
+const SUNSET_LINES = ['노을 40분 전. 숲길로 나와라.', '해 진다. 오늘 하늘은 공짜다.', '노을 보러 가자. 뛰지 말고 지금 나와라.'];
+
+/** 노을 알림: 대흥동 일몰 40분 전 (오늘 지났으면 내일). 계산은 폰에서, 비용 없음 */
+export async function scheduleSunset(enabled: boolean) {
+  await Notifications.cancelScheduledNotificationAsync('sunset').catch(() => {});
+  if (!enabled) return;
+  const perm = await Notifications.getPermissionsAsync();
+  if (!perm.granted) return;
+  const d = new Date();
+  let at = sunTimes(d, DAEHEUNG_CENTER.latitude, DAEHEUNG_CENTER.longitude).sunset.getTime() - 40 * 60_000;
+  if (at < Date.now() + 5 * 60_000) {
+    d.setDate(d.getDate() + 1);
+    at = sunTimes(d, DAEHEUNG_CENTER.latitude, DAEHEUNG_CENTER.longitude).sunset.getTime() - 40 * 60_000;
+  }
+  await Notifications.scheduleNotificationAsync({
+    identifier: 'sunset',
+    content: { title: '골목 냥반', body: SUNSET_LINES[Math.floor(Math.random() * SUNSET_LINES.length)] },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at },
+  });
 }
