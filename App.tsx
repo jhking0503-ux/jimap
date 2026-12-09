@@ -1,5 +1,5 @@
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomNav } from './src/components/BottomNav';
@@ -9,6 +9,8 @@ import { TodayMap } from './src/components/TodayMap';
 import { pickMood } from './src/character/mood';
 import { useDaeheungSubway } from './src/hooks/useDaeheungSubway';
 import { useHunger } from './src/hooks/useHunger';
+import { useCheckIns } from './src/hooks/useCheckIns';
+import type { Place } from './src/places/daeheung';
 import { useWeather } from './src/hooks/useWeather';
 import { weatherLine } from './src/weather/weather';
 import { useTodaySteps } from './src/hooks/useTodaySteps';
@@ -33,7 +35,22 @@ function Home() {
   const walk = useWalkTracker();
   const subway = useDaeheungSubway();
   const [showSubway, setShowSubway] = useState(false);
-  const fullness = useHunger(steps.steps);
+  const { fullness, bonus } = useHunger(steps.steps);
+  const [arrived, setArrived] = useState<Place | null>(null);
+  const position = walk.day.segments.flat().at(-1) ?? subway.here;
+  const onCheckIn = useCallback(
+    (p: Place) => {
+      bonus(15); // 장소에 들르면 밥 +15
+      setArrived(p);
+    },
+    [bonus],
+  );
+  const { visitedEver } = useCheckIns(position, onCheckIn);
+  useEffect(() => {
+    if (!arrived) return;
+    const id = setTimeout(() => setArrived(null), 12_000);
+    return () => clearTimeout(id);
+  }, [arrived]);
   const weather = useWeather();
 
   const km = (walk.day.segments.reduce((sum, s) => sum + pathLengthMeters(s), 0) / 1000).toFixed(1);
@@ -43,18 +60,19 @@ function Home() {
     .filter((a) => a.secondsLeft != null)
     .sort((a, b) => a.secondsLeft! - b.secondsLeft!)[0];
   const verdict = next && subway.here ? judge(next.secondsLeft!, walkMeters(subway.here)) : null;
-  const { mood, line } = pickMood({
+  const picked = pickMood({
     steps: steps.steps,
     tracking: walk.tracking,
     verdict,
     fullness,
     weatherLine: weather ? weatherLine(weather) : null,
   });
+  const { mood, line } = arrived ? { mood: 'early' as const, line: `${arrived.name} 도착. 밥 먹었다. ${arrived.story}` } : picked;
   const subwayStat = next ? `${Math.max(1, Math.round(next.secondsLeft! / 60))}분` : '-';
 
   return (
     <View style={[styles.container, { backgroundColor: t.bg }]}>
-      <TodayMap segments={walk.day.segments} here={subway.here} />
+      <TodayMap segments={walk.day.segments} here={position} visited={visitedEver} />
 
       <View style={[styles.topBar, { top: insets.top + 8 }]}>
         <View style={[styles.pill, { backgroundColor: t.bg + 'D9' }]}>

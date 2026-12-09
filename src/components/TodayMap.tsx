@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Image, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import type { WalkPoint } from '../storage/walkStore';
+import { PLACES } from '../places/daeheung';
 import { DAEHEUNG_CENTER, type LatLng } from '../utils/geo';
 import { useTheme } from '../theme';
 
@@ -20,9 +21,9 @@ function project({ latitude, longitude }: LatLng) {
   return { x: x * TILE, y: y * TILE }; // 월드 픽셀
 }
 
-type Props = { segments: WalkPoint[][]; here?: LatLng | null };
+type Props = { segments: WalkPoint[][]; here?: LatLng | null; visited?: Set<string> };
 
-export function TodayMap({ segments, here }: Props) {
+export function TodayMap({ segments, here, visited }: Props) {
   const t = useTheme();
   const [size, setSize] = useState({ w: 0, h: 0 });
   const onLayout = (e: LayoutChangeEvent) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height });
@@ -74,6 +75,11 @@ export function TodayMap({ segments, here }: Props) {
           style={[styles.line, { backgroundColor: t.lime, left: l.left, top: l.top, width: l.len + 3, transform: [{ rotate: `${l.angle}rad` }] }]}
         />
       ))}
+      {PLACES.map((p) => {
+        const s = toScreen(p);
+        const done = visited?.has(p.id);
+        return <View key={p.id} style={[styles.place, { left: s.x - 7, top: s.y - 7, borderColor: t.bg, backgroundColor: done ? t.stamp : t.place }]} />;
+      })}
       <View style={[styles.me, { left: me.x - 8, top: me.y - 8, borderColor: t.bg, backgroundColor: t.place }]} />
       <Text style={[styles.credit, { color: t.sub }]}>Esri, HERE, Garmin, © OpenStreetMap</Text>
     </View>
@@ -82,6 +88,7 @@ export function TodayMap({ segments, here }: Props) {
 
 const styles = StyleSheet.create({
   line: { position: 'absolute', height: 6, borderRadius: 3 },
+  place: { position: 'absolute', width: 14, height: 14, borderRadius: 7, borderWidth: 3 },
   me: { position: 'absolute', width: 16, height: 16, borderRadius: 8, borderWidth: 3 },
   credit: { position: 'absolute', left: 16, top: 104, fontSize: 9, opacity: 0.7 },
 });
