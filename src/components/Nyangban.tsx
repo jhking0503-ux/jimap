@@ -2,7 +2,19 @@ import { Image, StyleSheet, Text, View } from 'react-native';
 import { NYANGBAN_FACES, type Mood } from '../character/faces';
 import { useTheme } from '../theme';
 
-export function Nyangban({ mood, line, size = 140, align = 'center' }: { mood: Mood; line: string; size?: number; align?: 'center' | 'right' }) {
+export function Nyangban({
+  mood,
+  line,
+  size = 140,
+  align = 'center',
+  fullness = null,
+}: {
+  mood: Mood;
+  line: string;
+  size?: number;
+  align?: 'center' | 'right';
+  fullness?: number | null;
+}) {
   const t = useTheme();
   return (
     <View style={{ alignItems: align === 'right' ? 'flex-end' : 'center' }}>
@@ -15,12 +27,18 @@ export function Nyangban({ mood, line, size = 140, align = 'center' }: { mood: M
         style={{ width: size, height: size }}
         accessibilityLabel="골목 냥반"
       />
+      {fullness != null && (
+        <View style={[styles.gauge, { width: size, backgroundColor: t.border }]} accessibilityLabel={`배부름 ${fullness}`}>
+          <View style={{ width: `${fullness}%`, height: '100%', backgroundColor: fullness < 30 ? t.stamp : t.lime }} />
+        </View>
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   bubble: { borderRadius: 16, paddingHorizontal: 12, paddingVertical: 7, maxWidth: 220, marginBottom: 8 },
+  gauge: { height: 5, borderRadius: 3, overflow: 'hidden', marginTop: 4 },
   line: { fontSize: 14, fontWeight: '600', textAlign: 'center' },
   tail: {
     position: 'absolute', bottom: -8, alignSelf: 'center', width: 0, height: 0,

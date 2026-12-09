@@ -8,6 +8,9 @@ import { SubwayCard } from './src/components/SubwayCard';
 import { TodayMap } from './src/components/TodayMap';
 import { pickMood } from './src/character/mood';
 import { useDaeheungSubway } from './src/hooks/useDaeheungSubway';
+import { useHunger } from './src/hooks/useHunger';
+import { useWeather } from './src/hooks/useWeather';
+import { weatherLine } from './src/weather/weather';
 import { useTodaySteps } from './src/hooks/useTodaySteps';
 import { useWalkTracker } from './src/hooks/useWalkTracker';
 import { judge, walkMeters } from './src/transit/runOrNot';
@@ -30,6 +33,8 @@ function Home() {
   const walk = useWalkTracker();
   const subway = useDaeheungSubway();
   const [showSubway, setShowSubway] = useState(false);
+  const fullness = useHunger(steps.steps);
+  const weather = useWeather();
 
   const km = (walk.day.segments.reduce((sum, s) => sum + pathLengthMeters(s), 0) / 1000).toFixed(1);
   const message = steps.error ?? walk.error ?? (steps.available === false ? '이 기기는 만보기를 지원하지 않아요' : null);
@@ -38,7 +43,13 @@ function Home() {
     .filter((a) => a.secondsLeft != null)
     .sort((a, b) => a.secondsLeft! - b.secondsLeft!)[0];
   const verdict = next && subway.here ? judge(next.secondsLeft!, walkMeters(subway.here)) : null;
-  const { mood, line } = pickMood({ steps: steps.steps, tracking: walk.tracking, verdict });
+  const { mood, line } = pickMood({
+    steps: steps.steps,
+    tracking: walk.tracking,
+    verdict,
+    fullness,
+    weatherLine: weather ? weatherLine(weather) : null,
+  });
   const subwayStat = next ? `${Math.max(1, Math.round(next.secondsLeft! / 60))}분` : '-';
 
   return (
@@ -66,7 +77,7 @@ function Home() {
 
       <View style={styles.bottom} pointerEvents="box-none">
         <View style={styles.character} pointerEvents="none">
-          <Nyangban mood={mood} line={line} size={64} align="right" />
+          <Nyangban mood={mood} line={line} size={64} align="right" fullness={fullness} />
         </View>
         <View style={[styles.sheet, { backgroundColor: t.card, borderColor: t.border }]}>
           <View style={[styles.handle, { backgroundColor: t.border }]} />
