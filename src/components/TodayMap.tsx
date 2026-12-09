@@ -6,7 +6,7 @@ import { useTheme } from '../theme';
 
 /**
  * 가벼운 지도: 지도 부품(네이티브 모듈) 없이 지도 타일 이미지만 깔고, 걸은 길을 그 위에 그린다.
- * - 타일: CARTO 기본 지도 (키 없음, 무료 한도 내). 출시 전 네이버/카카오 지도로 교체 검토
+ * - 타일: Esri 회색 캔버스 지도 (키 없음, 테스트용). 정식 지도는 따로 결정
  * - 지금은 이동·확대 없이 현재 위치 중심 고정
  */
 const ZOOM = 16;
@@ -37,7 +37,7 @@ export function TodayMap({ segments, here }: Props) {
     return { x: w.x - originX, y: w.y - originY };
   };
 
-  const style = t.bg === '#11151F' ? 'dark_all' : 'light_all';
+  const style = t.bg === '#11151F' ? 'World_Dark_Gray_Base' : 'World_Light_Gray_Base';
   const tiles: { key: string; uri: string; left: number; top: number }[] = [];
   if (size.w > 0) {
     const x0 = Math.floor(originX / TILE), x1 = Math.floor((originX + size.w) / TILE);
@@ -46,7 +46,7 @@ export function TodayMap({ segments, here }: Props) {
       for (let y = y0; y <= y1; y++)
         tiles.push({
           key: `${x}-${y}`,
-          uri: `https://basemaps.cartocdn.com/${style}/${ZOOM}/${x}/${y}@2x.png`,
+          uri: `https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/${style}/MapServer/tile/${ZOOM}/${y}/${x}`,
           left: x * TILE - originX,
           top: y * TILE - originY,
         });
@@ -75,7 +75,7 @@ export function TodayMap({ segments, here }: Props) {
         />
       ))}
       <View style={[styles.me, { left: me.x - 8, top: me.y - 8, borderColor: t.bg, backgroundColor: t.place }]} />
-      <Text style={[styles.credit, { color: t.sub }]}>© OpenStreetMap © CARTO</Text>
+      <Text style={[styles.credit, { color: t.sub }]}>Esri, HERE, Garmin, © OpenStreetMap</Text>
     </View>
   );
 }
