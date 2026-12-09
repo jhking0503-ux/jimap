@@ -11,7 +11,10 @@ export function sunTimes(date: Date, lat: number, lng: number): { sunrise: Date;
   const eqtime = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
   const decl = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
   const ha = Math.acos(Math.cos(90.833 * rad) / (Math.cos(lat * rad) * Math.cos(decl)) - Math.tan(lat * rad) * Math.tan(decl)) / rad;
-  const utcMin = (sign: 1 | -1) => 720 - 4 * (lng + sign * ha) - eqtime;
+  // sign: 1 = 일출, -1 = 일몰
+  function utcMin(sign: number) {
+    return 720 - 4 * (lng + sign * ha) - eqtime;
+  }
   const base = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
   return { sunrise: new Date(base + utcMin(1) * 60_000), sunset: new Date(base + utcMin(-1) * 60_000) };
 }

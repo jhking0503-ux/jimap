@@ -127,8 +127,12 @@ export function tick(p: PetState, fullness: number | null, now = Date.now()): Pe
 
 export type Event = { levelUp?: number; stageUp?: Stage; newItem?: Item };
 
-const randomOf = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)];
-const addTo = <K extends string>(bag: Partial<Record<K, number>>, k: K, n = 1) => ({ ...bag, [k]: (bag[k] ?? 0) + n });
+function randomOf<T>(a: readonly T[]): T {
+  return a[Math.floor(Math.random() * a.length)];
+}
+function addTo<K extends string>(bag: Partial<Record<K, number>>, k: K, n = 1): Partial<Record<K, number>> {
+  return { ...bag, [k]: (bag[k] ?? 0) + n };
+}
 
 /** 경험치 주기. 기분·체통이 배율을 정하고, 레벨·단계·새 꾸미기를 알려 준다 */
 export function gain(p: PetState, base: number, extra: Partial<Pick<PetState, 'bond' | 'fame' | 'mood' | 'dignity'>> = {}): { p: PetState; ev: Event } {
