@@ -10,7 +10,8 @@ import { pickMood } from './src/character/mood';
 import { useDaeheungSubway } from './src/hooks/useDaeheungSubway';
 import { useHunger } from './src/hooks/useHunger';
 import { useCheckIns } from './src/hooks/useCheckIns';
-import type { Place } from './src/places/daeheung';
+import { PLACES, type Place } from './src/places/daeheung';
+import { PathDetail, StepsDetail } from './src/components/StatDetails';
 import { useWeather } from './src/hooks/useWeather';
 import { weatherLine } from './src/weather/weather';
 import { useTodaySteps } from './src/hooks/useTodaySteps';
@@ -45,7 +46,9 @@ function Home() {
     },
     [bonus],
   );
-  const { visitedEver } = useCheckIns(position, onCheckIn);
+  const { visitedEver, visitedToday } = useCheckIns(position, onCheckIn);
+  const [detail, setDetail] = useState<'steps' | 'path' | null>(null);
+  const toggle = (d: 'steps' | 'path') => setDetail((cur) => (cur === d ? null : d));
   useEffect(() => {
     if (!arrived) return;
     const id = setTimeout(() => setArrived(null), 12_000);
@@ -100,10 +103,16 @@ function Home() {
         <View style={[styles.sheet, { backgroundColor: t.card, borderColor: t.border }]}>
           <View style={[styles.handle, { backgroundColor: t.border }]} />
           <View style={styles.stats}>
-            <Stat value={`${steps.steps.toLocaleString()}보`} label="오늘 걸음" color={t.limeText} big />
-            <Stat value={`${km}km`} label="걸은 길" color={t.text} />
-            <Stat value={subwayStat} label="대흥역 다음 열차" color={t.text} />
+            <Stat value={`${steps.steps.toLocaleString()}보`} label="오늘 걸음" color={t.limeText} big active={detail === 'steps'} onPress={() => toggle('steps')} />
+            <Stat value={`${km}km`} label="걸은 길" color={t.text} active={detail === 'path'} onPress={() => toggle('path')} />
+            <Stat value={subwayStat} label="대흥역 다음 열차" color={t.text} active={showSubway} onPress={() => setShowSubway((v) => !v)} />
           </View>
+          {detail === 'steps' && (
+            <StepsDetail steps={steps.steps} fullness={fullness} visitedToday={visitedToday.size} />
+          )}
+          {detail === 'path' && (
+            <PathDetail segments={walk.day.segments} visited={[...visitedToday].map((id) => PLACES.find((p) => p.id === id)?.name).filter(Boolean) as string[]} />
+          )}
           {message && <Text style={[styles.error, { color: t.error }]}>{message}</Text>}
           <Pressable
             style={[styles.button, { backgroundColor: walk.tracking ? t.bg : t.lime, borderColor: t.border }]}
@@ -122,15 +131,35 @@ function Home() {
   );
 }
 
-function Stat({ value, label, color, big }: { value: string; label: string; color: string; big?: boolean }) {
+function Stat({
+  value,
+  label,
+  color,
+  big,
+  active,
+  onPress,
+}: {
+  value: string;
+  label: string;
+  color: string;
+  big?: boolean;
+  active?: boolean;
+  onPress: () => void;
+}) {
   const t = useTheme();
   return (
-    <View style={styles.stat}>
+    <Pressable
+      style={[styles.stat, active && { backgroundColor: t.bg }]}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityState={{ expanded: !!active }}
+      accessibilityLabel={`${label} ${value}, 자세히 보기`}
+    >
       <Text style={[styles.statValue, { color, fontSize: big ? 24 : 22 }]} numberOfLines={1} adjustsFontSizeToFit>
         {value}
       </Text>
-      <Text style={[styles.statLabel, { color: t.sub }]}>{label}</Text>
-    </View>
+      <Text style={[styles.statLabel, { color: t.sub }]}>{label} ›</Text>
+    </Pressable>
   );
 }
 
@@ -145,7 +174,7 @@ const styles = StyleSheet.create({
   sheet: { marginHorizontal: 10, marginBottom: 10, borderRadius: 22, borderWidth: 1, padding: 16, paddingTop: 12, gap: 12 },
   handle: { width: 40, height: 5, borderRadius: 99, alignSelf: 'center' },
   stats: { flexDirection: 'row', gap: 8 },
-  stat: { flex: 1, gap: 2 },
+  stat: { flex: 1, gap: 2, borderRadius: 12, padding: 6, minHeight: 44 },
   statValue: { fontWeight: '800' },
   statLabel: { fontSize: 12 },
   error: { fontSize: 13 },
