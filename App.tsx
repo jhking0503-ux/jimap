@@ -1,7 +1,9 @@
 import { StatusBar } from 'expo-status-bar';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { SubwayCard } from './src/components/SubwayCard';
 import { TodayMap } from './src/components/TodayMap';
+import { useDaeheungSubway } from './src/hooks/useDaeheungSubway';
 import { useTodaySteps } from './src/hooks/useTodaySteps';
 import { useWalkTracker } from './src/hooks/useWalkTracker';
 import { pathLengthMeters } from './src/utils/geo';
@@ -9,6 +11,7 @@ import { pathLengthMeters } from './src/utils/geo';
 export default function App() {
   const steps = useTodaySteps();
   const walk = useWalkTracker();
+  const subway = useDaeheungSubway();
   const meters = walk.day.segments.reduce((sum, s) => sum + pathLengthMeters(s), 0);
   const km = (meters / 1000).toFixed(2);
   const message = steps.error ?? walk.error ?? (steps.available === false ? '이 기기는 만보기를 지원하지 않아요' : null);
@@ -24,6 +27,8 @@ export default function App() {
           <Text style={styles.sub}>기록한 길 {km}km</Text>
           {message && <Text style={styles.error}>{message}</Text>}
         </View>
+        <SubwayCard {...subway} onRefresh={subway.refresh} />
+        <View style={{ flex: 1 }} pointerEvents="none" />
         <Pressable
           style={[styles.button, walk.tracking && styles.buttonStop]}
           onPress={walk.tracking ? walk.stop : walk.start}
