@@ -17,7 +17,7 @@ export function TodayMap({ segments }: Props) {
       {segments
         .filter((s) => s.length > 1)
         .map((s, i) => (
-          <Polyline key={i} coordinates={s} strokeWidth={6} strokeColor="#FF7A45" />
+          <Polyline key={i} coordinates={s} strokeWidth={6} strokeColor="#C6F432" />
         ))}
     </MapView>
   );
