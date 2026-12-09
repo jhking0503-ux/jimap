@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { loadProfile, saveProfile, type Profile } from '../character/profile';
 import * as P from '../character/pet';
 import { scheduleSunset } from '../character/nag';
+import { PROOF_LINES, provePickup } from '../character/plogging';
 import { doubt, loadDone, REWARD, saveDone, todaysQuests, type QuestCtx } from '../quests/daily';
 import { farmPoints, FARM_RADIUS_M } from '../places/farm';
 import { distanceMeters, type LatLng } from '../utils/geo';
@@ -147,7 +148,16 @@ export function useGame(opts: { steps: number; tracking: boolean; position: LatL
     claim,
     petting: () => act((p) => P.pet(p)),
     feedSnack: (s: P.Snack) => act((p) => P.giveSnack(p, s)),
-    pickUp: () => act((p) => P.pickUp(p, tracking)),
+    /** 줍줍: 막혔으면 한마디, 아니면 카메라로 두 장 찍고 보상 */
+    pickUp: async () => {
+      const p = petRef.current;
+      if (!p) return;
+      const blocked = P.pickUpBlocked(p, tracking);
+      if (blocked) return shout(blocked);
+      const r = await provePickup();
+      if (r !== 'ok') return shout(PROOF_LINES[r]);
+      act((x) => P.pickUp(x, tracking));
+    },
     craftSnack: (i: number) => act((p) => P.craftSnack(p, i)),
     craftItem: (id: string) => act((p) => P.craftItem(p, id)),
     toggleEquip: (id: string) => pet && update(P.toggleEquip(pet, id)),

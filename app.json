@@ -36,7 +36,15 @@
           "motionPermission": "오늘 걸음 수를 세기 위해 동작 정보를 사용해요."
         }
       ],
-      "expo-notifications"
+      "expo-notifications",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "쓰레기를 줍기 전과 후를 그 자리에서 찍어 냥반에게 보여 줘요. 사진은 폰 밖으로 나가지 않아요.",
+          "photosPermission": false,
+          "microphonePermission": false
+        }
+      ]
     ]
   }
 }

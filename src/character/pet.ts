@@ -16,7 +16,7 @@ import { localDateKey } from '../utils/date';
  */
 
 // ---------- 레벨 ----------
-export const XP = { per100Steps: 1, stepsDailyCap: 150, checkin: 20, newPlace: 30, goodDeed: 30, quest: 15, pickup: 5, farm: 5 };
+export const XP = { per100Steps: 1, stepsDailyCap: 150, checkin: 20, newPlace: 30, goodDeed: 30, quest: 15, pickup: 10, farm: 5 };
 export const MAX_LEVEL = 50;
 /** L에서 L+1로 가는 데 필요한 경험치 */
 export const needFor = (level: number) => 40 + 20 * level;
@@ -222,12 +222,22 @@ export function giveSnack(p: PetState, s: Snack): { p: PetState; text: string } 
 }
 
 export const PICKUP_LIMIT = 10;
-/** 줍줍(플로깅). 사진 인증 없이: 산책 중일 때만, 하루 10번, 1분 간격. 동네를 치우면 체통·인지도가 오른다 */
-export function pickUp(p: PetState, tracking: boolean, now = Date.now()): { p: PetState; text: string } {
-  if (!tracking) return { p, text: '산책 중에만 줍는다. 집 청소는 네 일이다.' };
-  if (p.pickups.length >= PICKUP_LIMIT) return { p, text: '오늘은 충분히 살렸다. 내일 또.' };
+/** 줍줍을 시작해도 되는지. 안 되면 냥반의 한마디 */
+export function pickUpBlocked(p: PetState, tracking: boolean, now = Date.now()): string | null {
+  if (!tracking) return '산책 중에만 줍는다. 집 청소는 네 일이다.';
+  if (p.pickups.length >= PICKUP_LIMIT) return '오늘은 충분히 살렸다. 내일 또.';
   const last = p.pickups[p.pickups.length - 1];
-  if (last && now - last < 60_000) return { p, text: '방금 주웠잖느냐. 좀 걸어라.' };
+  if (last && now - last < 60_000) return '방금 주웠잖느냐. 좀 걸어라.';
+  return null;
+}
+
+/**
+ * 줍줍(플로깅). 앱 카메라로 쓰레기·치운 자리 두 장 찍은 뒤에만 호출 (plogging.ts).
+ * 산책 중, 하루 10번, 1분 간격. 동네를 치우면 체통·인지도가 오른다
+ */
+export function pickUp(p: PetState, tracking: boolean, now = Date.now()): { p: PetState; text: string } {
+  const blocked = pickUpBlocked(p, tracking, now);
+  if (blocked) return { p, text: blocked };
   const m = randomOf(MATS);
   const r = gain({ ...p, mats: addTo(p.mats, m), pickups: [...p.pickups, now] }, XP.pickup, { fame: 1, dignity: 5 });
   return { p: r.p, text: announce(r.ev, `${m} 챙겼다. 동네가 산다.`) };

@@ -17,7 +17,7 @@ export type Quest = {
 };
 
 const GOOD: Quest[] = [
-  { id: 'g-pick', title: '길에서 쓰레기 하나 줍기', nudge: '산책하다 하나만. 줍줍 누르면 된다.', good: true, auto: (c) => c.pickups >= 1 },
+  { id: 'g-pick', title: '길에서 쓰레기 하나 줍기', nudge: '산책하다 하나만. 줍줍: 찍고, 줍고, 찍고.', good: true, auto: (c) => c.pickups >= 1 },
   { id: 'g-buy', title: '동네 가게에서 하나 사기', nudge: '노포 붕어빵 하나면 동네가 산다.', good: true },
   { id: 'g-thanks', title: '사장님께 "잘 먹었습니다"', nudge: '인사는 공짜다. 체통은 덤이다.', good: true },
   { id: 'g-stairs', title: '엘리베이터 말고 계단', nudge: '계단은 무료 헬스장이다.', good: true },
