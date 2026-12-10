@@ -192,7 +192,7 @@ function Home() {
           {tab === '냥반' && (
             <NyangbanTab game={game} fullness={fullness} mood={talk.mood} line={talk.line} onEditProfile={() => setEditProfile(true)} />
           )}
-          {tab === '소문' && <RumorTab game={game} weather={weather} week={week} tracking={walk.tracking} steps={steps.steps} />}
+          {tab === '소문' && <RumorTab game={game} weather={weather} week={week} tracking={walk.tracking} steps={steps.steps} here={position} onPickFood={(f) => (setFood(f), setTab('지도'))} />}
           {tab === '내 장소' && <PlacesTab visits={visits} here={position} />}
         </View>
       )}

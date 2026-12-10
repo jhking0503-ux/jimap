@@ -1,6 +1,10 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { CRITTERS } from '../character/dex';
-import { bandOf, foodsOf, OUTFIT } from '../character/seasonal';
+import { bandOf, banchanOf, foodsOf, OUTFIT } from '../character/seasonal';
+import { catName, whatToEat } from '../places/whatToEat';
+import type { Food } from '../places/food';
+import type { LatLng } from '../utils/geo';
 import { weatherKind } from '../character/say';
 import { Btn, Line, Section } from '../components/ui';
 import type { Game } from '../hooks/useGame';
@@ -14,7 +18,9 @@ import type { Weather } from '../weather/weather';
 const hm = (d: Date) => d.toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' });
 
 /** 소문 탭: 오늘 퀘스트, 동네 날씨·옷차림·제철, 지난 7일, 감다살 소문, 생물 목격 */
-export function RumorTab({ game, weather, week, tracking, steps }: { game: Game; weather: Weather | null; week: DaySteps[]; tracking: boolean; steps: number }) {
+export function RumorTab({ game, weather, week, tracking, steps, here, onPickFood }: { game: Game; weather: Weather | null; week: DaySteps[]; tracking: boolean; steps: number; here?: LatLng | null; onPickFood?: (f: Food) => void }) {
+  const [reroll, setReroll] = useState(0);
+  const eat = whatToEat(weather, here ?? DAEHEUNG_CENTER, reroll);
   const t = useTheme();
   const sun = sunTimes(new Date(), DAEHEUNG_CENTER.latitude, DAEHEUNG_CENTER.longitude);
   const wk = weather ? weatherKind(weather) : null;
@@ -77,7 +83,22 @@ export function RumorTab({ game, weather, week, tracking, steps }: { game: Game;
         {foods.map((f) => (
           <Line key={f.ingredient} left={f.ingredient} right={f.menus.join(', ')} />
         ))}
-        <Text style={{ color: t.sub, fontSize: 12 }}>동네 가게 정보가 들어오면 파는 집까지 알려 줘요.</Text>
+        <Line left="제철 반찬" right={banchanOf().join(', ')} />
+      </Section>
+
+      <Section title="오늘 뭐 먹지" right={<Btn label="다른 거" onPress={() => setReroll((r) => r + 1)} />}>
+        {eat ? (
+          <>
+            <Text style={{ color: t.text, fontSize: 13 }}>냥반: {eat.why} 오늘은 {catName(eat.cat)}.</Text>
+            {eat.shops.map((f) => (
+              <Pressable key={f.id} onPress={() => onPickFood?.(f)} accessibilityRole="button" accessibilityLabel={`${f.name} 지도에서 보기`}>
+                <Line left={f.name} right={`${f.m}m · 지도 ›`} />
+              </Pressable>
+            ))}
+          </>
+        ) : (
+          <Text style={{ color: t.sub, fontSize: 12 }}>냥반: 근처에 마땅한 데가 없다. 다른 거 눌러라.</Text>
+        )}
       </Section>
 
       <Section title="지난 7일 걸음" right={<Text style={{ color: t.sub, fontSize: 12 }}>평균 {avg.toLocaleString()}보</Text>}>
