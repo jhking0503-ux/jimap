@@ -1,6 +1,6 @@
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { foodsOf } from '../character/seasonal';
-import { CAT_NAMES, CERT_NAMES, catsForShopTypes, FOODS, naverUrl, type Food, type FoodCat } from '../places/food';
+import { CAT_NAMES, CERT_NAMES, catsForShopTypes, FOODS, naverAppUrl, naverUrl, type Food, type FoodCat } from '../places/food';
 import { useTheme } from '../theme';
 import { distanceMeters, type LatLng } from '../utils/geo';
 
@@ -52,9 +52,8 @@ export function FoodFilterBar({ value, onChange }: { value: FoodFilter; onChange
 
 /** 네이버지도 앱이 있으면 앱으로, 없으면 모바일 웹으로 */
 export async function openNaver(f: Food) {
-  const app = `nmap://search?query=${encodeURIComponent(f.name)}&appname=com.jiman.app`;
   try {
-    await Linking.openURL(app);
+    await Linking.openURL(naverAppUrl(f));
   } catch {
     Linking.openURL(naverUrl(f)).catch(() => {});
   }
