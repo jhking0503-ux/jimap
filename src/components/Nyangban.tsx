@@ -66,8 +66,8 @@ export function Nyangban({
     <View style={{ alignItems: right ? 'flex-end' : 'center' }} pointerEvents="box-none">
       {said ? (
         <View style={[styles.bubble, { backgroundColor: t.bubble }]} pointerEvents="none">
-          <Text style={[styles.line, { color: t.onBubble }]} numberOfLines={2}>
-            {said}
+          <Text style={[styles.line, { color: t.onBubble }]} numberOfLines={5}>
+            {wrapLine(said)}
           </Text>
           <View style={[styles.tail, { borderTopColor: t.bubble }, right && { alignSelf: 'flex-end', right: size / 2 - 6 }]} />
         </View>
@@ -93,9 +93,9 @@ export function Nyangban({
 }
 
 const styles = StyleSheet.create({
-  bubble: { borderRadius: 12, paddingHorizontal: 10, paddingVertical: 5, maxWidth: 170, marginBottom: 6 },
+  bubble: { borderRadius: 12, paddingHorizontal: 10, paddingVertical: 6, width: 160, marginBottom: 6, alignItems: 'center' },
   bubbleSpace: { height: 30 },
-  line: { fontSize: 12, fontWeight: '600', textAlign: 'center' },
+  line: { fontSize: 12, lineHeight: 16, fontWeight: '600', textAlign: 'center', flexShrink: 1 },
   tail: {
     position: 'absolute', bottom: -6, alignSelf: 'center', width: 0, height: 0,
     borderLeftWidth: 6, borderRightWidth: 6, borderTopWidth: 6,
@@ -104,3 +104,24 @@ const styles = StyleSheet.create({
   badge: { position: 'absolute', right: -4, bottom: -2 },
   gauge: { height: 5, borderRadius: 3, overflow: 'hidden', marginTop: 4 },
 });
+
+/** 문장마다 줄바꿈 + 한 줄이 너무 길면 띄어쓰기에서 끊는다 (말풍선이 가로로 길어지지 않게) */
+export function wrapLine(text: string, max = 11): string {
+  return text
+    .replace(/([.?!…~])\s+/g, '$1\n')
+    .split('\n')
+    .map((sentence) => {
+      if (sentence.length <= max) return sentence;
+      const out: string[] = [];
+      let cur = '';
+      for (const w of sentence.split(' ')) {
+        if (cur && (cur + ' ' + w).length > max) {
+          out.push(cur);
+          cur = w;
+        } else cur = cur ? cur + ' ' + w : w;
+      }
+      if (cur) out.push(cur);
+      return out.join('\n');
+    })
+    .join('\n');
+}

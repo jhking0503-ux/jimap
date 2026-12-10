@@ -8,6 +8,12 @@ import { distanceMeters, type LatLng } from '../utils/geo';
  * 공공데이터 상가정보가 연결되면 이 목록을 그걸로 교체·보강한다.
  */
 export type FoodCat = 'korean' | 'soup' | 'noodle' | 'bunsik' | 'seafood' | 'meat' | 'chicken' | 'chinese' | 'japanese' | 'western' | 'asian' | 'cafe' | 'bakery';
+/** 지도에 뜨는 업종 그림 */
+export const CAT_ICON: Record<FoodCat, string> = {
+  korean: '🍚', soup: '🍲', noodle: '🍜', bunsik: '🍢', seafood: '🐟', meat: '🥩',
+  chicken: '🍗', chinese: '🥟', japanese: '🍣', western: '🍝', asian: '🍛', cafe: '☕', bakery: '🥐',
+};
+
 /** 공식 인증: 백년가게(중기부·소진공), 서울 오래가게, 서울미래유산, 착한가격업소. 공공데이터 키가 생기면 채운다 */
 export type Cert = '100year' | 'oraega' | 'future' | 'goodprice';
 export const CERT_NAMES: Record<Cert, string> = { '100year': '백년가게', oraega: '서울 오래가게', future: '서울미래유산', goodprice: '착한가격' };

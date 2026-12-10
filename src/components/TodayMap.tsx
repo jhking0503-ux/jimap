@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { PanResponder, Pressable, StyleSheet, Text, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
+import { Image } from 'react-native';
 import Svg, { G, Path } from 'react-native-svg';
+import { NYANGBAN_FACES } from '../character/faces';
 import { SHAPES, SHAPE_UNIT } from '../map/daeheungShapes';
-import type { Food } from '../places/food';
+import { CAT_ICON, type Food } from '../places/food';
 import type { WalkPoint } from '../storage/walkStore';
 import { PLACES } from '../places/daeheung';
 import { DAEHEUNG_CENTER, type LatLng } from '../utils/geo';
@@ -20,11 +22,12 @@ const MAX_ZOOM = 18;
 const TILE = 256;
 
 /** 지도 색. 길 폭은 실제 미터 기준이라 확대하면 같이 굵어진다 (단위: SHAPE_UNIT) */
+// 귀여운 동네판: 건물은 테두리를 둥글게 부풀려 말랑하게, 공원은 파스텔, 산책로는 점선
 const PALETTE = {
-  dark: { land: '#151A26', building: '#273049', green: '#204232', school: '#2B2741', casing: null, major: '#46526F', minor: '#323B53', foot: '#2E3750' },
-  light: { land: '#EEF0E8', building: '#DCDFD3', green: '#D3EAC3', school: '#ECE3F3', casing: '#CDD1C4', major: '#FFFFFF', minor: '#FFFFFF', foot: '#FBFBF7' },
+  dark: { land: '#161B2A', building: '#2B3452', buildingEdge: '#323C5E', green: '#2A5545', school: '#3A3461', casing: null, major: '#4E5B7E', minor: '#38425F', foot: '#6C7BA3' },
+  light: { land: '#F3F1E7', building: '#E4DFCF', buildingEdge: '#DAD4C1', green: '#CDEBBA', school: '#EADFF5', casing: '#D6D2C2', major: '#FFFFFF', minor: '#FFFFFF', foot: '#B9C49F' },
 };
-const WIDTH = { major: 15, minor: 7.5, foot: 2.6 };
+const WIDTH = { major: 15, minor: 8, foot: 2.2 };
 const CENTER16 = project(DAEHEUNG_CENTER, 16);
 
 function project({ latitude, longitude }: LatLng, zoom: number) {
@@ -148,10 +151,11 @@ export function TodayMap({ segments, here, visited, farm = [], foods = [], selec
         <G transform={shapeTransform}>
           <Path d={SHAPES.green} fill={pal.green} />
           <Path d={SHAPES.school} fill={pal.school} />
-          <Path d={SHAPES.building} fill={pal.building} stroke={pal.building} strokeWidth={1.5} strokeLinejoin="round" />
+          <Path d={SHAPES.green} fill="none" stroke={pal.green} strokeWidth={6} strokeLinejoin="round" />
+          <Path d={SHAPES.building} fill={pal.building} stroke={pal.buildingEdge} strokeWidth={4} strokeLinejoin="round" />
           {pal.casing && <Path d={SHAPES.major} stroke={pal.casing} strokeWidth={WIDTH.major + 3} strokeLinecap="round" strokeLinejoin="round" fill="none" />}
           {pal.casing && <Path d={SHAPES.minor} stroke={pal.casing} strokeWidth={WIDTH.minor + 2.5} strokeLinecap="round" strokeLinejoin="round" fill="none" />}
-          <Path d={SHAPES.foot} stroke={pal.foot} strokeWidth={WIDTH.foot} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+          <Path d={SHAPES.foot} stroke={pal.foot} strokeWidth={WIDTH.foot} strokeDasharray="0.1 6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
           <Path d={SHAPES.minor} stroke={pal.minor} strokeWidth={WIDTH.minor} strokeLinecap="round" strokeLinejoin="round" fill="none" />
           <Path d={SHAPES.major} stroke={pal.major} strokeWidth={WIDTH.major} strokeLinecap="round" strokeLinejoin="round" fill="none" />
         </G>
@@ -165,30 +169,49 @@ export function TodayMap({ segments, here, visited, farm = [], foods = [], selec
       {PLACES.map((p) => {
         const s = toScreen(p);
         const done = visited?.has(p.id);
-        return <View key={p.id} style={[styles.place, { left: s.x - 7, top: s.y - 7, borderColor: t.bg, backgroundColor: done ? t.stamp : t.place }]} />;
+        // 장소: 동글한 딱지 + 그림. 가 본 곳은 도장색 테두리와 ✓
+        return (
+          <View key={p.id} pointerEvents="none" style={[styles.tile, styles.placeTile, { left: s.x - 15, top: s.y - 15, backgroundColor: t.card, borderColor: done ? t.stamp : t.place }]}>
+            <Text style={styles.placeIcon}>{p.icon}</Text>
+            {done && <Text style={[styles.check, { backgroundColor: t.stamp, color: t.bg }]}>✓</Text>}
+          </View>
+        );
       })}
       {foods.map((f) => {
         const s = toScreen(f);
         if (s.x < -10 || s.y < -10 || s.x > size.w + 10 || s.y > size.h + 10) return null;
         const on = f.id === selectedFood;
         const cert = !!f.certs?.length;
-        // 먹을 곳: 작은 점. 인증 가게는 도장색, 고르면 크게
+        // 먹을 곳: 가까이 보면 업종 그림 딱지, 멀리 보면 작은 콩. 인증 가게는 도장색 테두리
+        const big = on || zoom >= 17;
+        const r = on ? 15 : big ? 11 : 4;
         return (
           <Pressable
             key={f.id}
             onPress={() => onPickFood?.(f)}
-            hitSlop={10}
+            hitSlop={big ? 4 : 10}
             accessibilityLabel={`${f.name} 보기`}
-            style={[styles.food, on && styles.foodOn, { left: s.x - (on ? 8 : 5), top: s.y - (on ? 8 : 5), backgroundColor: cert ? t.stamp : t.text, borderColor: t.bg }]}
-          />
+            style={[
+              big ? styles.tile : styles.bean,
+              { left: s.x - r, top: s.y - r, width: r * 2, height: r * 2, borderRadius: r, borderColor: cert ? t.stamp : big ? t.border : t.bg, backgroundColor: big ? t.card : cert ? t.stamp : t.sub },
+              on && { borderColor: t.lime, zIndex: 2 },
+            ]}
+          >
+            {big && <Text style={{ fontSize: on ? 17 : 12 }}>{CAT_ICON[f.cat]}</Text>}
+          </Pressable>
         );
       })}
       {farm.map((f) => {
         const s = toScreen(f);
         // 파밍 포인트: 작은 반짝이. 밟으면 사라진다
-        return <Text key={f.id} pointerEvents="none" style={[styles.farm, { left: s.x - 8, top: s.y - 10, color: t.stamp }]}>✦</Text>;
+        return <Text key={f.id} pointerEvents="none" style={[styles.farm, { left: s.x - 9, top: s.y - 11 }]}>✨</Text>;
       })}
-      {me && <View pointerEvents="none" style={[styles.me, { left: me.x - 8, top: me.y - 8, borderColor: t.bg, backgroundColor: t.place }]} />}
+      {me && (
+        // 나: 작은 냥반 얼굴 + 라임 테두리
+        <View pointerEvents="none" style={[styles.me, { left: me.x - 17, top: me.y - 17, borderColor: t.lime, backgroundColor: t.card }]}>
+          <Image source={{ uri: NYANGBAN_FACES.base }} style={{ width: 26, height: 26 }} />
+        </View>
+      )}
       </View>
       <Text pointerEvents="none" style={[styles.credit, { color: t.sub }]}>© OpenStreetMap contributors</Text>
       <View style={[styles.controls, { top: size.h * 0.3 }]}>
@@ -217,11 +240,13 @@ function MapBtn({ label, onPress, hint, active }: { label: string; onPress: () =
 const styles = StyleSheet.create({
   controls: { position: 'absolute', left: 12, gap: 8 },
   btn: { width: 44, height: 44, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  line: { position: 'absolute', height: 6, borderRadius: 3 },
-  place: { position: 'absolute', width: 14, height: 14, borderRadius: 7, borderWidth: 3 },
-  food: { position: 'absolute', width: 10, height: 10, borderRadius: 5, borderWidth: 2, opacity: 0.85 },
-  foodOn: { width: 16, height: 16, borderRadius: 8, opacity: 1 },
-  farm: { position: 'absolute', fontSize: 16, fontWeight: '900' },
-  me: { position: 'absolute', width: 16, height: 16, borderRadius: 8, borderWidth: 3 },
+  line: { position: 'absolute', height: 6, borderRadius: 3, opacity: 0.9 },
+  tile: { position: 'absolute', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5 },
+  placeTile: { width: 30, height: 30, borderRadius: 11, borderWidth: 2.5 },
+  placeIcon: { fontSize: 15 },
+  check: { position: 'absolute', right: -5, top: -5, fontSize: 9, fontWeight: '900', width: 14, height: 14, borderRadius: 7, overflow: 'hidden', textAlign: 'center', lineHeight: 14 },
+  bean: { position: 'absolute', borderWidth: 1.5, opacity: 0.9 },
+  farm: { position: 'absolute', fontSize: 16 },
+  me: { position: 'absolute', width: 34, height: 34, borderRadius: 17, borderWidth: 3, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   credit: { position: 'absolute', left: 16, top: 104, fontSize: 9, opacity: 0.7 },
 });
