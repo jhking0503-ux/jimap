@@ -20,8 +20,16 @@ export const CAT_NAMES: Record<FoodCat, string> = {
   chicken: '치킨', chinese: '중식', japanese: '일식', western: '양식', asian: '아시안', cafe: '카페', bakery: '빵',
 };
 
-/** 지금은 비어 있음. 공공데이터(백년가게·오래가게·미래유산·착한가격업소) 연결 후 가게 id → 인증 목록 */
-const CERTS: Record<string, Cert[]> = {};
+/**
+ * 가게 id → 인증. 출처:
+ * - 서울미래유산: 서울시 서울미래유산 정보 CSV(사용자 업로드, 12/10)에서 대흥역 1.5km 안, 이름·좌표 일치
+ * - 서울 오래가게: 서울시 발표 명단(2025 서북권 15곳 등), 같은 기준
+ * 750m 목록 밖이라 빠진 곳: 마포옥·원조조박집(오래가게), 복성각(미래유산)
+ * 백년가게·착한가격업소는 공공데이터포털 키가 풀리면 추가
+ */
+const CERTS: Record<string, Cert[]> = {
+  n12062473982: ['oraega', 'future'], // 역전회관 마포본점, 1962년 개업 바싹불고기
+};
 
 const RAW: [string, string, FoodCat, number, number, string][] = [
   ['n10649506805', "Mysterlee Brewing Company", 'western', 37.543828, 126.947435, '염리동'],
