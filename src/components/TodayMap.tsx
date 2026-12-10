@@ -83,16 +83,18 @@ export function TodayMap({ segments, here, visited, farm = [], foods = [], selec
   };
 
   // 제스처 핸들러가 최신 값을 보도록
-  const live = useRef({ center, zoom });
+  const live = useRef({ center, zoom, originX, originY });
   useEffect(() => {
-    live.current = { center, zoom };
+    live.current = { center, zoom, originX, originY };
   });
+  const lastTap = useRef({ at: 0, x: 0, y: 0 });
   const gesture = useRef({ startDist: 0, pinching: false, scale: 1 });
   // 제스처 핸들러는 터치 때만 ref를 읽는다 (렌더 중에는 안 읽음)
   // eslint-disable-next-line react-hooks/refs
   const [pan] = useState(() =>
     PanResponder.create({
-      // 탭은 가게 점이 받게, 움직이거나 두 손가락일 때만 지도가 가져간다
+      // 가게 딱지가 먼저 탭을 받고, 빈 곳 탭은 지도가 받는다 (두 번 톡 = 그 자리 확대)
+      onStartShouldSetPanResponder: () => true,
       onMoveShouldSetPanResponder: (e, g) => e.nativeEvent.touches.length === 2 || Math.abs(g.dx) + Math.abs(g.dy) > 6,
       onPanResponderGrant: (e) => {
         gesture.current = { startDist: touchDist(e), pinching: e.nativeEvent.touches.length === 2, scale: 1 };
@@ -113,6 +115,23 @@ export function TodayMap({ segments, here, visited, farm = [], foods = [], selec
         const { center: ctr, zoom: z } = live.current;
         if (gesture.current.pinching) {
           setZoom(clampZoom(Math.round(z + Math.log2(gesture.current.scale || 1))));
+        } else if (Math.abs(g.dx) + Math.abs(g.dy) < 6) {
+          // 탭: 0.3초 안에 근처를 한 번 더 누르면 누른 자리를 기준으로 한 단계 확대
+          const now = Date.now();
+          const { pageX, pageY } = _e.nativeEvent;
+          const prev = lastTap.current;
+          if (now - prev.at < 300 && Math.abs(pageX - prev.x) < 40 && Math.abs(pageY - prev.y) < 40 && z < MAX_ZOOM) {
+            const { originX: ox, originY: oy } = live.current;
+            const w = project(ctr, z);
+            const tx = ox + pageX;
+            const ty = oy + pageY;
+            // 누른 점이 손가락 밑에 그대로 있도록 중심을 그 쪽으로 반만큼 당긴다
+            setPinned(unproject(tx + (w.x - tx) / 2, ty + (w.y - ty) / 2, z));
+            setZoom(z + 1);
+            lastTap.current = { at: 0, x: 0, y: 0 };
+          } else {
+            lastTap.current = { at: now, x: pageX, y: pageY };
+          }
         } else {
           const w = project(ctr, z);
           setPinned(unproject(w.x - g.dx, w.y - g.dy, z));
