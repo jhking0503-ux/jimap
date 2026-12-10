@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, PanResponder, useWindowDimensions } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { kv } from '../storage/kv';
 
 /**
  * 끌어서 옮길 수 있는 상자. 위치는 폰에 저장 (storageKey).
@@ -19,7 +19,7 @@ export function Draggable({ storageKey, children }: { storageKey: string; childr
   }, [width, height]);
 
   useEffect(() => {
-    AsyncStorage.getItem(storageKey)
+    kv.getItem(storageKey)
       .then((raw) => {
         if (raw) {
           const p = JSON.parse(raw) as { x: number; y: number };
@@ -44,7 +44,7 @@ export function Draggable({ storageKey, children }: { storageKey: string; childr
         const y = Math.max(-(h - 300), Math.min(40, saved.current.y + g.dy));
         saved.current = { x, y };
         Animated.spring(pos, { toValue: { x, y }, useNativeDriver: true, friction: 7 }).start();
-        AsyncStorage.setItem(storageKey, JSON.stringify({ x, y })).catch(() => {});
+        kv.setItem(storageKey, JSON.stringify({ x, y })).catch(() => {});
       },
       onPanResponderTerminate: () => pos.setValue(saved.current),
     }),

@@ -1,4 +1,4 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { kv } from '../storage/kv';
 import { localDateKey } from '../utils/date';
 
 /**
@@ -32,7 +32,7 @@ export function msUntil(fullness: number, target: number): number {
 }
 
 export async function loadHunger(): Promise<HungerState> {
-  const raw = await AsyncStorage.getItem(KEY);
+  const raw = await kv.getItem(KEY);
   if (raw) {
     try {
       return JSON.parse(raw) as HungerState;
@@ -42,5 +42,5 @@ export async function loadHunger(): Promise<HungerState> {
 }
 
 export async function saveHunger(s: HungerState) {
-  await AsyncStorage.setItem(KEY, JSON.stringify(s));
+  await kv.setItem(KEY, JSON.stringify(s));
 }

@@ -1,4 +1,4 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { kv } from '../storage/kv';
 import { DAEHEUNG_CENTER } from '../utils/geo';
 
 /**
@@ -11,7 +11,7 @@ const TTL = 60 * 60_000;
 export type Weather = { temp: number; feels?: number; wind?: number; code: number; rain: number; pm10: number | null; pm25: number | null; at: number };
 
 export async function getWeather(): Promise<Weather | null> {
-  const cached = await AsyncStorage.getItem(KEY);
+  const cached = await kv.getItem(KEY);
   if (cached) {
     const w = JSON.parse(cached) as Weather;
     if (Date.now() - w.at < TTL) return w;
@@ -33,7 +33,7 @@ export async function getWeather(): Promise<Weather | null> {
       pm25 = a.current.pm2_5;
     } catch {}
     const w = { temp: j.current.temperature_2m, feels: j.current.apparent_temperature, wind: j.current.wind_speed_10m, code: j.current.weather_code, rain: j.current.precipitation, pm10, pm25, at: Date.now() };
-    await AsyncStorage.setItem(KEY, JSON.stringify(w));
+    await kv.setItem(KEY, JSON.stringify(w));
     return w;
   } catch {
     return cached ? (JSON.parse(cached) as Weather) : null;

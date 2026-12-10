@@ -1,4 +1,4 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { kv } from '../storage/kv';
 import { localDateKey } from '../utils/date';
 
 /**
@@ -58,10 +58,10 @@ export const REWARD = { good: { xp: 30, fame: 5, dignity: 15 }, normal: { xp: 15
 
 const key = () => `quests:${localDateKey()}`;
 export async function loadDone(): Promise<string[]> {
-  const raw = await AsyncStorage.getItem(key());
+  const raw = await kv.getItem(key());
   return raw ? (JSON.parse(raw) as string[]) : [];
 }
-export const saveDone = (ids: string[]) => AsyncStorage.setItem(key(), JSON.stringify(ids));
+export const saveDone = (ids: string[]) => kv.setItem(key(), JSON.stringify(ids));
 
 /** 착한 일을 스스로 지울 때 냥반의 의심. 놀리는 대상은 유저의 "주장"뿐, 비하 없이 */
 const DOUBT = {

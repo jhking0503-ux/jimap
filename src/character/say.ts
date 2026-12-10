@@ -1,4 +1,4 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { kv } from '../storage/kv';
 import type { Weather } from '../weather/weather';
 import { localDateKey } from '../utils/date';
 import type { Mood } from './faces';
@@ -194,7 +194,7 @@ let saveTimer: ReturnType<typeof setTimeout> | null = null;
 
 export async function loadUsed() {
   usedDate = localDateKey();
-  const raw = await AsyncStorage.getItem(usedKey());
+  const raw = await kv.getItem(usedKey());
   used = new Set(raw ? (JSON.parse(raw) as string[]) : []);
 }
 
@@ -205,7 +205,7 @@ function markUsed(line: string) {
   }
   used.add(line);
   if (saveTimer) clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => AsyncStorage.setItem(usedKey(), JSON.stringify([...used])).catch(() => {}), 1000);
+  saveTimer = setTimeout(() => kv.setItem(usedKey(), JSON.stringify([...used])).catch(() => {}), 1000);
 }
 
 /** 오늘 냥반이 한 말 (냥반 탭 기록용) */

@@ -1,4 +1,4 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { kv } from './kv';
 import type { LatLng } from '../utils/geo';
 
 export type WalkPoint = LatLng & { t: number };
@@ -8,7 +8,7 @@ export type DayWalk = { date: string; segments: WalkPoint[][]; extraSteps: numbe
 const key = (date: string) => `walk:${date}`;
 
 export async function loadDay(date: string): Promise<DayWalk> {
-  const raw = await AsyncStorage.getItem(key(date));
+  const raw = await kv.getItem(key(date));
   if (!raw) return { date, segments: [], extraSteps: 0 };
   try {
     const parsed = JSON.parse(raw) as DayWalk;
@@ -19,5 +19,5 @@ export async function loadDay(date: string): Promise<DayWalk> {
 }
 
 export async function saveDay(day: DayWalk): Promise<void> {
-  await AsyncStorage.setItem(key(day.date), JSON.stringify(day));
+  await kv.setItem(key(day.date), JSON.stringify(day));
 }

@@ -1,4 +1,4 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { kv } from '../storage/kv';
 import { Pedometer } from 'expo-sensors';
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
@@ -15,7 +15,7 @@ export function useWeekSteps(today: number): DaySteps[] {
   const [days, setDays] = useState<DaySteps[]>([]);
 
   useEffect(() => {
-    if (today > 0) AsyncStorage.setItem(`steps:${localDateKey()}`, String(today)).catch(() => {});
+    if (today > 0) kv.setItem(`steps:${localDateKey()}`, String(today)).catch(() => {});
   }, [today]);
 
   useEffect(() => {
@@ -29,7 +29,7 @@ export function useWeekSteps(today: number): DaySteps[] {
         const end = new Date(start);
         end.setDate(end.getDate() + 1);
         const date = localDateKey(start);
-        let steps = Number((await AsyncStorage.getItem(`steps:${date}`)) ?? 0);
+        let steps = Number((await kv.getItem(`steps:${date}`)) ?? 0);
         if (Platform.OS === 'ios') {
           try {
             steps = (await Pedometer.getStepCountAsync(start, end)).steps;

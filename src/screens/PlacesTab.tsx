@@ -1,4 +1,4 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { kv } from '../storage/kv';
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Btn, Line, Section } from '../components/ui';
@@ -17,12 +17,12 @@ export function PlacesTab({ visits, here }: { visits: Record<string, string>; he
   const t = useTheme();
   const [jjim, setJjim] = useState<string[]>([]);
   useEffect(() => {
-    AsyncStorage.getItem('jjim').then((raw) => raw && setJjim(JSON.parse(raw)));
+    kv.getItem('jjim').then((raw) => raw && setJjim(JSON.parse(raw)));
   }, []);
   const toggle = (id: string) => {
     const next = jjim.includes(id) ? jjim.filter((x) => x !== id) : [...jjim, id];
     setJjim(next);
-    AsyncStorage.setItem('jjim', JSON.stringify(next)).catch(() => {});
+    kv.setItem('jjim', JSON.stringify(next)).catch(() => {});
   };
 
   const from = here ?? DAEHEUNG_CENTER;

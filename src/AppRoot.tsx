@@ -1,4 +1,4 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { kv } from './storage/kv';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState, useRef } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -44,9 +44,9 @@ export default function App() {
 function useComeback() {
   const [comeback, setComeback] = useState(false);
   useEffect(() => {
-    AsyncStorage.getItem('lastOpen').then((last) => {
+    kv.getItem('lastOpen').then((last) => {
       if (last && Date.now() - new Date(last).getTime() > 2 * 86_400_000) setComeback(true);
-      AsyncStorage.setItem('lastOpen', localDateKey()).catch(() => {});
+      kv.setItem('lastOpen', localDateKey()).catch(() => {});
     });
   }, []);
   return comeback;

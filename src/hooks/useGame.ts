@@ -1,4 +1,4 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { kv } from '../storage/kv';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { loadProfile, saveProfile, type Profile } from '../character/profile';
 import * as P from '../character/pet';
@@ -11,7 +11,7 @@ import { distanceMeters, type LatLng } from '../utils/geo';
 
 /**
  * 냥반 키우기 상태 한곳 모음: 기분·체통·친밀도, 간식·재료·소품, 프로필, 일일 퀘스트, 파밍, 노을 알림.
- * 전부 폰 안(AsyncStorage). 무슨 일이 생기면 event로 냥반이 한마디 한다.
+ * 전부 폰 안(폰 저장소). 무슨 일이 생기면 event로 냥반이 한마디 한다.
  */
 export function useGame(opts: { steps: number; tracking: boolean; position: LatLng | null; fullness: number | null; checkinsToday: number }) {
   const { steps, tracking, position, fullness, checkinsToday } = opts;
@@ -35,7 +35,7 @@ export function useGame(opts: { steps: number; tracking: boolean; position: LatL
     P.loadPet().then((p) => setPet(P.tick(p, null)));
     loadProfile().then(setProfile);
     loadDone().then(setDone);
-    AsyncStorage.getItem('setting:sunset').then((v) => {
+    kv.getItem('setting:sunset').then((v) => {
       const on = v !== 'off';
       setSunsetOn(on);
       scheduleSunset(on).catch(() => {});
@@ -140,7 +140,7 @@ export function useGame(opts: { steps: number; tracking: boolean; position: LatL
     farm: farmPoints().filter((f) => !pet?.farmed.includes(f.id)),
     setSunset: (on: boolean) => {
       setSunsetOn(on);
-      AsyncStorage.setItem('setting:sunset', on ? 'on' : 'off').catch(() => {});
+      kv.setItem('setting:sunset', on ? 'on' : 'off').catch(() => {});
       scheduleSunset(on).catch(() => {});
     },
     saveProfile: (p: Profile) => {

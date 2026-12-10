@@ -1,8 +1,8 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { kv } from '../storage/kv';
 
 /**
  * 냥반이 가입 때 묻는 생활 정보. 전부 선택, 건너뛰기 가능.
- * 이 폰(AsyncStorage)에만 저장하고 서버로 보내지 않는다.
+ * 이 폰(폰 저장소)에만 저장하고 서버로 보내지 않는다.
  * 안 묻는 것: 이름, 생년월일, 성별, 연락처, 집·회사 주소, 건강·체중·질병(민감정보).
  * 호칭은 성별 대신 직접 고르게 한다.
  */
@@ -32,12 +32,12 @@ export type Profile = {
 const KEY = 'profile';
 
 export async function loadProfile(): Promise<Profile> {
-  const raw = await AsyncStorage.getItem(KEY);
+  const raw = await kv.getItem(KEY);
   return raw ? (JSON.parse(raw) as Profile) : {};
 }
 
 export async function saveProfile(p: Profile): Promise<void> {
-  await AsyncStorage.setItem(KEY, JSON.stringify(p));
+  await kv.setItem(KEY, JSON.stringify(p));
 }
 
 /** 유저가 고른 호칭 우선, 없으면 40대 이상은 나리, 나머지는 주인장 */

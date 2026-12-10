@@ -22,6 +22,7 @@ dependencies['react-native-svg'] = { version: '15.15.3' };
     const dup = names.find((n, i) => names.indexOf(n) !== i) || imps.find((l, i) => imps.indexOf(l) !== i);
     if (dup) { console.error('DUPLICATE IMPORT in', f, ':', dup); process.exit(2); }
   }
+  for (const [f, v] of Object.entries(files)) if (/AsyncStorage/.test(v.contents)) { console.error('AsyncStorage name found in', f, '(use src/storage/kv)'); process.exit(2); }
   if (!/export default/.test(files['App.tsx'].contents)) { console.error('App.tsx has no default export'); process.exit(2); }
   const snack = new Snack({ name, description: '대흥동 산책 + 냥반 키우기', sdkVersion: '58.0.0', files, dependencies });
   const t0 = Date.now();

@@ -1,4 +1,4 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { kv } from '../storage/kv';
 import { localDateKey } from '../utils/date';
 
 /**
@@ -107,10 +107,10 @@ export function freshPet(): PetState {
 }
 
 export async function loadPet(): Promise<PetState> {
-  const raw = await AsyncStorage.getItem(KEY);
+  const raw = await kv.getItem(KEY);
   return raw ? { ...freshPet(), ...(JSON.parse(raw) as Partial<PetState>) } : freshPet();
 }
-export const savePet = (p: PetState) => AsyncStorage.setItem(KEY, JSON.stringify(p));
+export const savePet = (p: PetState) => kv.setItem(KEY, JSON.stringify(p));
 
 /** 시간 흐름 반영 + 날짜 바뀌면 하루 제한 초기화 + 가출 판정 */
 export function tick(p: PetState, fullness: number | null, now = Date.now()): PetState {

@@ -1,4 +1,4 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { kv } from '../storage/kv';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { PLACES, type Place } from '../places/daeheung';
 import { localDateKey } from '../utils/date';
@@ -18,7 +18,7 @@ export function useCheckIns(position: LatLng | null, onCheckIn: (p: Place) => vo
   });
 
   useEffect(() => {
-    AsyncStorage.getItem(KEY).then((raw) => raw && setVisits(JSON.parse(raw)));
+    kv.getItem(KEY).then((raw) => raw && setVisits(JSON.parse(raw)));
   }, []);
 
   const tryCheckIn = useCallback(
@@ -28,7 +28,7 @@ export function useCheckIns(position: LatLng | null, onCheckIn: (p: Place) => vo
       if (!hit) return;
       const next = { ...visits, [hit.id]: today };
       setVisits(next);
-      AsyncStorage.setItem(KEY, JSON.stringify(next)).catch(() => {});
+      kv.setItem(KEY, JSON.stringify(next)).catch(() => {});
       cb.current(hit);
     },
     [visits],
