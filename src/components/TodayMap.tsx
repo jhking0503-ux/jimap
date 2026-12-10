@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { Image, PanResponder, Pressable, StyleSheet, Text, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
+import { PanResponder, Pressable, StyleSheet, Text, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
+import Svg, { G, Path } from 'react-native-svg';
+import { SHAPES, SHAPE_UNIT } from '../map/daeheungShapes';
 import type { Food } from '../places/food';
 import type { WalkPoint } from '../storage/walkStore';
 import { PLACES } from '../places/daeheung';
@@ -7,18 +9,23 @@ import { DAEHEUNG_CENTER, type LatLng } from '../utils/geo';
 import { useTheme } from '../theme';
 
 /**
- * 가벼운 지도: 지도 부품(네이티브 모듈) 없이 지도 타일 이미지만 깔고, 걸은 길을 그 위에 그린다.
- * - 타일: 오픈스트리트맵 표준 타일 (무료, 키 없음). 개발·테스트용으로만 쓴다:
- *   OSM 타일 정책상 앱 배포처럼 많이 쓰는 건 금지라, 출시 전 MapLibre + OpenFreeMap으로 바꾼다.
- *   (Esri 회색 지도는 대흥동 확대 단계에서 "Map data not yet available"만 나와서 교체)
- * - 다크 모드는 타일 위에 반투명 남색을 덮어 밤 느낌만 낸다
+ * 우리만의 그림 지도: 대흥동 길·건물·공원 모양(OSM에서 받아 앱에 내장)을 직접 그린다.
+ * 지도 서버·타일 호출이 없어 무료이고 출시 후에도 그대로 쓸 수 있다. 출처 표기는 유지.
+ * 밤산책 라임 테마에 맞춰 단순하게: 다크는 남색 동네에 라임 길, 라이트는 종이색 동네.
+ * 데이터 범위(대흥역 반경 약 650m) 밖은 빈 바탕으로 보인다.
  * - 한 손가락 드래그로 이동, 두 손가락으로 확대·축소(놓으면 가까운 단계로 맞춤), +/− 버튼, 내 위치 버튼
  */
 const MIN_ZOOM = 14;
 const MAX_ZOOM = 18;
 const TILE = 256;
-// OSM 타일 서버는 앱을 알아볼 수 있는 User-Agent를 요구한다
-const TILE_HEADERS = { 'User-Agent': 'jiman-app/0.1 (dev test, Expo)' };
+
+/** 지도 색. 길 폭은 실제 미터 기준이라 확대하면 같이 굵어진다 (단위: SHAPE_UNIT) */
+const PALETTE = {
+  dark: { land: '#151A26', building: '#273049', green: '#204232', school: '#2B2741', casing: null, major: '#46526F', minor: '#323B53', foot: '#2E3750' },
+  light: { land: '#EEF0E8', building: '#DCDFD3', green: '#D3EAC3', school: '#ECE3F3', casing: '#CDD1C4', major: '#FFFFFF', minor: '#FFFFFF', foot: '#FBFBF7' },
+};
+const WIDTH = { major: 15, minor: 7.5, foot: 2.6 };
+const CENTER16 = project(DAEHEUNG_CENTER, 16);
 
 function project({ latitude, longitude }: LatLng, zoom: number) {
   const n = 2 ** zoom;
@@ -118,19 +125,10 @@ export function TodayMap({ segments, here, visited, farm = [], foods = [], selec
   );
 
   const dark = t.bg === '#11151F';
-  const tiles: { key: string; uri: string; left: number; top: number }[] = [];
-  if (size.w > 0) {
-    const x0 = Math.floor(originX / TILE), x1 = Math.floor((originX + size.w) / TILE);
-    const y0 = Math.floor(originY / TILE), y1 = Math.floor((originY + size.h) / TILE);
-    for (let x = x0; x <= x1; x++)
-      for (let y = y0; y <= y1; y++)
-        tiles.push({
-          key: `${x}-${y}`,
-          uri: `https://tile.openstreetmap.org/${zoom}/${x}/${y}.png`,
-          left: x * TILE - originX,
-          top: y * TILE - originY,
-        });
-  }
+  const pal = dark ? PALETTE.dark : PALETTE.light;
+  // 그림 지도 위치: 모양 좌표(z16 기준) → 지금 확대 단계의 화면 좌표
+  const k = 2 ** (zoom - 16);
+  const shapeTransform = `translate(${CENTER16.x * k - originX} ${CENTER16.y * k - originY}) scale(${SHAPE_UNIT * k})`;
 
   const lines = segments.flatMap((seg, si) =>
     seg.slice(1).map((p, i) => {
@@ -144,16 +142,20 @@ export function TodayMap({ segments, here, visited, farm = [], foods = [], selec
   const me = here ? toScreen(here) : null;
 
   return (
-    <View style={[StyleSheet.absoluteFill, { backgroundColor: t.bg }]} onLayout={onLayout}>
+    <View style={[StyleSheet.absoluteFill, { backgroundColor: dark ? PALETTE.dark.land : PALETTE.light.land }]} onLayout={onLayout}>
       <View style={[StyleSheet.absoluteFill, { transform: [{ scale: drag.scale }] }]} {...pan.panHandlers}>
-      {tiles.map((tl) => (
-        <Image
-          key={tl.key}
-          source={{ uri: tl.uri, headers: TILE_HEADERS }}
-          style={{ position: 'absolute', left: tl.left, top: tl.top, width: TILE, height: TILE }}
-        />
-      ))}
-      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: t.bg, opacity: dark ? 0.55 : 0.12 }]} />
+      <Svg style={StyleSheet.absoluteFill} pointerEvents="none">
+        <G transform={shapeTransform}>
+          <Path d={SHAPES.green} fill={pal.green} />
+          <Path d={SHAPES.school} fill={pal.school} />
+          <Path d={SHAPES.building} fill={pal.building} stroke={pal.building} strokeWidth={1.5} strokeLinejoin="round" />
+          {pal.casing && <Path d={SHAPES.major} stroke={pal.casing} strokeWidth={WIDTH.major + 3} strokeLinecap="round" strokeLinejoin="round" fill="none" />}
+          {pal.casing && <Path d={SHAPES.minor} stroke={pal.casing} strokeWidth={WIDTH.minor + 2.5} strokeLinecap="round" strokeLinejoin="round" fill="none" />}
+          <Path d={SHAPES.foot} stroke={pal.foot} strokeWidth={WIDTH.foot} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+          <Path d={SHAPES.minor} stroke={pal.minor} strokeWidth={WIDTH.minor} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+          <Path d={SHAPES.major} stroke={pal.major} strokeWidth={WIDTH.major} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        </G>
+      </Svg>
       {lines.map((l) => (
         <View
           key={l.key}
