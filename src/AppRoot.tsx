@@ -124,7 +124,7 @@ function Home() {
   }, [arrived]);
 
   const km = (walk.day.segments.reduce((sum, s) => sum + pathLengthMeters(s), 0) / 1000).toFixed(1);
-  const message = steps.error ?? walk.error ?? (live.denied ? '위치 막혀 있다. 어딨는지 모르겠다.' : null) ?? (steps.available === false ? '이 폰은 걸음을 못 센다. 내 탓 아니다.' : null);
+  const message = steps.error ?? walk.error ?? (live.denied ? '위치 막힘. 어딨는지 모른다.' : null) ?? (steps.available === false ? '이 폰, 걸음 못 센다. 내 탓 아님.' : null);
   // 안 되는 이유는 냥반이 말풍선으로도 말한다
   const shoutRef = useRef(game.shout);
   useEffect(() => {

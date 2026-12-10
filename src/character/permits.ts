@@ -6,8 +6,8 @@ import { Alert, Linking } from 'react-native';
  */
 const WHY = {
   camera: { title: '카메라 막혔다', body: '증거 없이는 못 믿는다.\n설정에서 카메라 켜고 와라.' },
-  location: { title: '위치 막혔다', body: '어딨는지 알아야 따라가지.\n설정에서 위치 켜라. "앱 쓰는 동안"이면 된다.' },
-  motion: { title: '걸음 수 막혔다', body: '몇 걸음 걸었는지 내가 어찌 아냐.\n설정에서 동작 및 피트니스 켜라.' },
+  location: { title: '위치 막혔다', body: '어딨는지 알아야 따라가지.\n설정에서 위치 켜라. "앱 쓰는 동안"이면 됨.' },
+  motion: { title: '걸음 수 막혔다', body: '걸음을 내가 어찌 아냐.\n설정에서 동작 및 피트니스 켜라.' },
 } as const;
 
 export type PermitKind = keyof typeof WHY;

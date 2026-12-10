@@ -47,7 +47,7 @@ export function useWalkTracker() {
     setError(null);
     const perm = await Location.requestForegroundPermissionsAsync();
     if (!perm.granted) {
-      setError('위치 막혀 있으면 길 못 그린다. 설정에서 켜라.');
+      setError('위치 막힘. 길 못 그린다. 설정에서 켜라.');
       askOpenSettings('location');
       return;
     }

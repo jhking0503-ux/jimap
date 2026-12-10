@@ -82,7 +82,7 @@ export function FoodCard({ food, from, onClose }: { food: Food; from: LatLng | n
       </Text>
       <Text style={{ color: t.text, fontSize: 13 }}>냥반: {line}</Text>
       <Pressable onPress={() => openNaver(food)} style={[styles.naver, { borderColor: t.border }]} accessibilityRole="link">
-        <Text style={{ color: t.limeText, fontWeight: '700', fontSize: 13 }}>네이버지도에서 메뉴·영업시간 보기 ›</Text>
+        <Text style={{ color: t.limeText, fontWeight: '700', fontSize: 13 }}>네이버지도 메뉴·영업시간 ›</Text>
       </Pressable>
     </View>
   );

@@ -43,7 +43,7 @@ export function SubwayCard({ arrivals, here, loading, error, onRefresh }: Props)
           </View>
         );
       })}
-      {!loading && !error && arrivals.length === 0 && <Text style={[styles.sub, { color: t.sub }]}>{offHours ? '막차 끝났다냥. 내일 보자' : '도착 정보가 없어요'}</Text>}
+      {!loading && !error && arrivals.length === 0 && <Text style={[styles.sub, { color: t.sub }]}>{offHours ? '막차 끝. 내일 봐라.' : '도착 정보가 없어요'}</Text>}
     </View>
   );
 }

@@ -36,7 +36,7 @@ export async function provePickup(): Promise<ProofResult> {
 }
 
 export const PROOF_LINES: Record<Exclude<ProofResult, 'ok'>, string> = {
-  denied: '카메라를 막아 놨구나. 설정에서 열어라.',
+  denied: '카메라 막힘. 설정에서 열어라.',
   canceled: '사진 없으면 못 믿는다. 양아치냐.',
   too_fast: '줍는 데 5초도 안 걸렸다고? 수상하다.',
 };

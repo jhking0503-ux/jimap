@@ -40,7 +40,7 @@ export function NyangbanTab({ game, fullness, mood, line, onEditProfile }: { gam
         </View>
         <Bar label={`경험치 (다음 레벨까지 ${lv.need - lv.into})`} value={lv.into} max={lv.need} hint={`${lv.into} / ${lv.need}`} />
         <Bar label="배부름 (밖에서만 참)" value={fullness ?? 0} color={(fullness ?? 0) < 30 ? t.stamp : t.lime} />
-        <Bar label="기분 (30 아래면 삐짐, 경험치 절반)" value={p.mood} color={p.mood < 30 ? t.stamp : t.lime} />
+        <Bar label="기분 (30 아래 삐짐, 경험치 반)" value={p.mood} color={p.mood < 30 ? t.stamp : t.lime} />
         <Bar label="체통 (80 넘으면 경험치 1.2배)" value={p.dignity} color={t.place} />
         <Line left="친밀도" right={`${p.bond}`} />
         <Line left="동네 인지도" right={`${p.fame}`} />
@@ -58,7 +58,7 @@ export function NyangbanTab({ game, fullness, mood, line, onEditProfile }: { gam
             <Btn key={s} label={`${s} ${p.snacks[s] ?? 0}`} disabled={!p.snacks[s]} onPress={() => game.feedSnack(s)} />
           ))}
         </View>
-        <Text style={{ color: t.sub, fontSize: 12 }}>간식은 체크인, 3,000보마다, 퀘스트, 공방에서 생겨요.</Text>
+        <Text style={{ color: t.sub, fontSize: 12 }}>간식: 체크인·3,000보·퀘스트·공방</Text>
       </Section>
 
       <Section title="냥반 공방" right={<Text style={{ color: t.sub, fontSize: 12 }}>주운 재료 → 간식·꾸미기</Text>}>
@@ -73,7 +73,7 @@ export function NyangbanTab({ game, fullness, mood, line, onEditProfile }: { gam
             <Btn label="만들기" disabled={!P.canMake(p, r.need)} onPress={() => game.craftSnack(i)} />
           </View>
         ))}
-        <Text style={{ color: t.sub, fontSize: 12 }}>재료는 산책 중 줍줍, 지도의 반짝이(✦)에서 나와요.</Text>
+        <Text style={{ color: t.sub, fontSize: 12 }}>재료: 산책 중 줍줍, 지도 반짝이(✨)</Text>
       </Section>
 
       <Section title="꾸미기" right={<Text style={{ color: t.sub, fontSize: 12 }}>머리·목·손·등</Text>}>
@@ -88,7 +88,7 @@ export function NyangbanTab({ game, fullness, mood, line, onEditProfile }: { gam
                   {it.name} · {P.SLOT_NAMES[it.slot]}
                 </Text>
                 <Text style={{ color: t.sub, fontSize: 12 }}>
-                  {has ? it.story : it.level ? `Lv.${it.level}에 생김` : !it.craft ? '가출한 냥반을 찾으면 생김' : `재료: ${Object.entries(it.craft ?? {}).map(([m, n]) => `${m} ${n}`).join(', ')}`}
+                  {has ? it.story : it.level ? `Lv.${it.level}에 생김` : !it.craft ? '가출 냥반 찾으면 생김' : `재료: ${Object.entries(it.craft ?? {}).map(([m, n]) => `${m} ${n}`).join(', ')}`}
                 </Text>
               </View>
               {has ? (
@@ -99,25 +99,25 @@ export function NyangbanTab({ game, fullness, mood, line, onEditProfile }: { gam
             </View>
           );
         })}
-        <Text style={{ color: t.sub, fontSize: 12 }}>옷 입히기는 다음 단계에서 슬롯을 늘려요.</Text>
+        <Text style={{ color: t.sub, fontSize: 12 }}>옷 입히기 슬롯은 다음에 늘림.</Text>
       </Section>
 
       <Section title="골목 식구 도감" right={<Text style={{ color: t.sub, fontSize: 12 }}>1 / {CATS.length + 1}</Text>}>
-        <Line left="냥반 · 누렁이 · 내 수호" right="만남" />
+        <Line left="냥반 · 흰둥이 · 내 수호" right="만남" />
         {CATS.map((c) => (
           <View key={c.id} style={{ gap: 2 }}>
             <Line left={`${c.name} · ${c.look}`} right="아직" dim />
             <Text style={{ color: t.sub, fontSize: 12 }}>{c.desc}</Text>
           </View>
         ))}
-        <Text style={{ color: t.sub, fontSize: 12 }}>동네 장소가 늘면 길냥이들이 한 마리씩 나타나요.</Text>
+        <Text style={{ color: t.sub, fontSize: 12 }}>장소 늘면 길냥이 하나씩 나타남.</Text>
       </Section>
 
       <Section title="오늘 냥반이 한 말" right={<Text style={{ color: t.sub, fontSize: 12 }}>{said.length}마디</Text>}>
         {said.length ? (
           said.slice(-8).reverse().map((s) => <Line key={s} left={`“${s}”`} dim />)
         ) : (
-          <Line left="아직 말 안 했다. 눌러 봐라." dim />
+          <Line left="아직 말 안 함. 눌러 봐라." dim />
         )}
       </Section>
 

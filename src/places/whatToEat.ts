@@ -16,12 +16,12 @@ export function whatToEat(weather: Weather | null, from: LatLng, reroll = 0, now
   const rainy = !!weather && (weather.rain > 0 || (weather.code >= 51 && weather.code <= 67) || weather.code >= 80);
   const h = now.getHours();
   const options: { cats: FoodCat[]; why: string }[] = [];
-  if (rainy) options.push({ cats: ['bunsik', 'korean'], why: '비 온다. 이런 날은 분식이 땡긴다.' });
-  if (feels != null && feels <= 3) options.push({ cats: ['soup', 'noodle'], why: `체감 ${Math.round(feels)}도. 국물 아니면 반칙이다.` });
+  if (rainy) options.push({ cats: ['bunsik', 'korean'], why: '비 온다. 분식 땡긴다.' });
+  if (feels != null && feels <= 3) options.push({ cats: ['soup', 'noodle'], why: `체감 ${Math.round(feels)}도. 국물 아니면 반칙.` });
   if (feels != null && feels >= 27) options.push({ cats: ['noodle', 'cafe'], why: '덥다. 시원한 거 찾아라.' });
   for (const f of foodsOf(now)) {
     const cats = catsForShopTypes(f.shop_types).filter((c) => c !== 'korean');
-    if (cats.length) options.push({ cats, why: `${f.ingredient} 철이다. ${f.menus[0]} 파는지 물어봐라.` });
+    if (cats.length) options.push({ cats, why: `${f.ingredient} 철. ${f.menus[0]} 있나 물어봐라.` });
   }
   if (h >= 6 && h < 10) options.push({ cats: ['bakery', 'cafe'], why: '아침이다. 빵이라도 물어라.' });
   if (h >= 14 && h < 17) options.push({ cats: ['cafe', 'bakery'], why: '애매한 시간. 간식이나 해라.' });

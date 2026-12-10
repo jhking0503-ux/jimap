@@ -47,13 +47,13 @@ export type Slot = 'head' | 'neck' | 'hand' | 'back';
 export const SLOT_NAMES: Record<Slot, string> = { head: '머리', neck: '목', hand: '손', back: '등' };
 export type Item = { id: string; slot: Slot; name: string; emoji: string; story: string; level?: number; craft?: Partial<Record<Mat, number>> };
 export const ITEMS: Item[] = [
-  { id: 'gat', slot: 'head', name: '큰 갓', emoji: '🎩', level: 1, story: '처음부터 쓰고 있던 것. 몰락했어도 갓은 크다.' },
+  { id: 'gat', slot: 'head', name: '큰 갓', emoji: '🎩', level: 1, story: '처음부터 쓴 것. 몰락해도 갓은 크다.' },
   { id: 'fan', slot: 'hand', name: '합죽선', emoji: '🪭', level: 3, story: '더울 때 부치고, 잔소리할 때 접는다.' },
   { id: 'bell', slot: 'neck', name: '병뚜껑 방울', emoji: '🔔', craft: { 병뚜껑: 4 }, story: '주운 병뚜껑으로 만들었다. 소리는 싸구려다.' },
   { id: 'scarf', slot: 'neck', name: '전단지 목도리', emoji: '🧣', craft: { 전단지: 3, 폐지: 2 }, story: '동네 전단지로 짰다. 느좋 할매 솜씨.' },
   { id: 'glasses', slot: 'hand', name: '돋보기', emoji: '🔍', level: 12, story: '가게 원산지 볼 때 쓴다. 감다살한테 빌린 거.' },
   { id: 'lantern', slot: 'back', name: '청사초롱', emoji: '🏮', level: 20, story: '밤산책용. 큰길만 비춘다.' },
-  { id: 'kerchief', slot: 'neck', name: '가출 손수건', emoji: '🧺', story: '가출했다 찾으러 와 준 날 받은 것. 길에서 주웠다고 우긴다.' },
+  { id: 'kerchief', slot: 'neck', name: '가출 손수건', emoji: '🧺', story: '가출 때 찾아와 준 날 받음. 주웠다고 우긴다.' },
   { id: 'seal', slot: 'back', name: '동네 인장', emoji: '🔖', level: 40, story: '동네 원로만 찍는 도장. 함부로 안 준다.' },
 ];
 
@@ -254,7 +254,7 @@ export function giveSnack(p: PetState, s: Snack): { p: PetState; text: string } 
 export const PICKUP_LIMIT = 10;
 /** 줍줍을 시작해도 되는지. 안 되면 냥반의 한마디 */
 export function pickUpBlocked(p: PetState, tracking: boolean, now = Date.now()): string | null {
-  if (!tracking) return '산책 중에만 줍는다. 집 청소는 네 일이다.';
+  if (!tracking) return '산책 중에만 줍는다. 집 청소는 네 일.';
   if (p.pickups.length >= PICKUP_LIMIT) return '오늘은 충분히 살렸다. 내일 또.';
   const last = p.pickups[p.pickups.length - 1];
   if (last && now - last < 60_000) return '방금 주웠잖느냐. 좀 걸어라.';

@@ -58,7 +58,7 @@ export function RumorTab({ game, weather, week, tracking, steps, here, onPickFoo
           );
         })}
         <Text style={{ color: t.sub, fontSize: 12 }}>
-          착한 일은 매일 하나. 증거는 안 받지만 냥반이 의심해요. {tracking ? '지금은 산책 중이라 덜 의심해요.' : steps < 1000 ? '집에서 지우면 보상이 절반이에요.' : ''}
+          착한 일은 매일 하나. 증거는 안 받지만 냥반이 의심해요. {tracking ? '산책 중이라 덜 의심함.' : steps < 1000 ? '집에서 지우면 보상 반.' : ''}
         </Text>
       </Section>
 
@@ -108,7 +108,7 @@ export function RumorTab({ game, weather, week, tracking, steps, here, onPickFoo
             ))}
           </>
         ) : (
-          <Text style={{ color: t.sub, fontSize: 12 }}>냥반: 근처에 마땅한 데가 없다. 다른 거 눌러라.</Text>
+          <Text style={{ color: t.sub, fontSize: 12 }}>냥반: 근처에 없다. 다른 거 눌러라.</Text>
         )}
       </Section>
 
@@ -128,14 +128,14 @@ export function RumorTab({ game, weather, week, tracking, steps, here, onPickFoo
         {PLACES.map((p) => (
           <Line key={p.id} left={`${p.name}: ${p.story}`} />
         ))}
-        <Line left="동네 행사·새 가게 소식은 공공데이터 연결 후 들어와요." dim />
+        <Line left="동네 행사·새 가게 소식은 곧." dim />
       </Section>
 
       <Section title="길거리 생물 목격" right={<Text style={{ color: t.sub, fontSize: 12 }}>0 / {CRITTERS.length}</Text>}>
         {CRITTERS.map((c) => (
           <Line key={c.id} left={`??? (${c.species})`} right={`${c.where}에서 출몰`} dim />
         ))}
-        <Text style={{ color: t.sub, fontSize: 12 }}>잡지 않고 목격만. 지형과 시간대에 따라 나타나요.</Text>
+        <Text style={{ color: t.sub, fontSize: 12 }}>잡지 말고 목격만. 지형·시간 따라 나옴.</Text>
       </Section>
     </ScrollView>
   );

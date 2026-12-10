@@ -46,7 +46,7 @@ export function PlacesTab({ visits, here }: { visits: Record<string, string>; he
         {stamped.length ? (
           stamped.map((p) => <Line key={p.id} left={`● ${p.name}`} right={`마지막 ${visits[p.id].slice(5).replace('-', '/')}`} />)
         ) : (
-          <Line left="아직 도장 없음. 지도에 파란 점까지 가면 찍혀요." dim />
+          <Line left="도장 없음. 가면 찍힘." dim />
         )}
       </Section>
 
@@ -81,10 +81,10 @@ export function PlacesTab({ visits, here }: { visits: Record<string, string>; he
               <Line key={p.id} left={`${i + 1}. ${p.name}`} />
             ))}
             <Line left="총 거리 · 양반 걸음" right={`${(meters / 1000).toFixed(1)}km · 약 ${Math.max(1, Math.round(meters / WALK_MPS / 60))}분`} />
-            <Text style={{ color: t.sub, fontSize: 12 }}>냥반: 코스 짰으면 나가라. 짜기만 하면 임장 아니고 망상이다.</Text>
+            <Text style={{ color: t.sub, fontSize: 12 }}>냥반: 짰으면 나가라. 짜기만 하면 망상.</Text>
           </>
         ) : (
-          <Line left="찜한 곳이 없다. 위에서 찜부터 해라." dim />
+          <Line left="찜한 곳 없음. 찜부터 해라." dim />
         )}
       </Section>
     </ScrollView>

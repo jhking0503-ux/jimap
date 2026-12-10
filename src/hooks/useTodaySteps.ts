@@ -28,7 +28,7 @@ export function useTodaySteps(): State {
         }
         const perm = await Pedometer.requestPermissionsAsync();
         if (!perm.granted) {
-          if (!cancelled) setState({ steps: 0, available: true, error: '걸음 수 막혀 있다. 설정에서 동작 켜라.' });
+          if (!cancelled) setState({ steps: 0, available: true, error: '걸음 막힘. 설정에서 동작 켜라.' });
           askOpenSettings('motion', true);
           return;
         }

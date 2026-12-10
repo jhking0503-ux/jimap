@@ -26,7 +26,7 @@ export function StepsDetail({ steps, fullness, visitedToday, stepXp, level }: { 
       <Row label="걸음 경험치 (하루 최대 150)" value={`+${stepXp}`} />
       <Row label="다음 간식까지" value={`${(3000 - (steps % 3000)).toLocaleString()}보`} />
       <Row label="다시 배고파지기까지" value={hoursLeft == null ? '-' : hoursLeft === 0 ? '지금 배고픔' : `약 ${Math.round(hoursLeft)}시간`} />
-      <Text style={[styles.note, { color: t.sub }]}>1,000보에 밥 20칸, 장소 들르면 15칸. 100보에 경험치 1. 집에선 안 차요.</Text>
+      <Text style={[styles.note, { color: t.sub }]}>1,000보 밥 20칸, 장소 15칸, 100보 경험치 1. 집에선 안 참.</Text>
     </View>
   );
 }
