@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ART_RATIO, YARD_ART } from './yardArt';
+import { ItemArt } from './ItemArt';
 
 /**
  * 냥반 마당: 방·마당 그림 위를 작은 냥반이 돌아다닌다. 소품을 누르면 기능으로 이어진다.
@@ -52,9 +53,17 @@ type Props = {
   onProp: (id: PropId) => void;
   onNote: () => void;
   note?: string | null;
+  /** 낀 꾸미기 (슬롯 → 아이템 id). 머리(갓)는 그림에 이미 있음 */
+  equipped?: Partial<Record<'head' | 'neck' | 'hand' | 'back', string>>;
 };
 
-export function YardScene({ width, away, expr, line, lineId, onPet, onProp, onNote, note }: Props) {
+/** 꾸미기 겹쳐 그릴 자리 (그림 상자 비율: 가운데 x, y, 크기) */
+const WEAR = {
+  front: { neck: [0.5, 0.8, 0.3], hand: [0.2, 0.86, 0.32], back: [0.9, 0.7, 0.34] },
+  side: { neck: [0.44, 0.72, 0.3], hand: [0.3, 0.92, 0.28], back: [0.74, 0.6, 0.34] },
+} as const;
+
+export function YardScene({ width, away, expr, line, lineId, onPet, onProp, onNote, note, equipped = {} }: Props) {
   const k = width / ART_W;
   const height = width / ART_RATIO.room;
   const catW = CAT_W * k;
@@ -138,6 +147,17 @@ export function YardScene({ width, away, expr, line, lineId, onPet, onProp, onNo
   const left = Animated.subtract(Animated.multiply(pos.x, k), imgW / 2);
   const top = Animated.subtract(Animated.multiply(pos.y, k), imgH * 0.95);
 
+  const spots = pose.walking ? WEAR.side : WEAR.front;
+  const wear = (slot: 'neck' | 'hand' | 'back', id: string) => {
+    const [fx, fy, fs] = spots[slot];
+    const sz = imgW * fs;
+    return (
+      <View key={slot} pointerEvents="none" style={{ position: 'absolute', left: imgW * fx - sz / 2, top: imgH * fy - sz / 2 }}>
+        <ItemArt id={id} size={sz} />
+      </View>
+    );
+  };
+
   return (
     <View style={{ width, height }}>
       <Image source={{ uri: YARD_ART.room }} style={{ width, height }} />
@@ -157,8 +177,11 @@ export function YardScene({ width, away, expr, line, lineId, onPet, onProp, onNo
         </Pressable>
       ) : (
         <Animated.View style={[styles.cat, { width: imgW, height: imgH, transform: [{ translateX: left }, { translateY: Animated.add(top, bob) }] }]}>
-          <Pressable onPress={pet} accessibilityLabel="냥반 쓰다듬기" style={StyleSheet.absoluteFill}>
-            <Image source={{ uri: YARD_ART[face] }} style={{ width: imgW, height: imgH, transform: [{ scaleX: pose.walking && pose.right ? -1 : 1 }] }} />
+          <Pressable onPress={pet} accessibilityLabel="냥반 쓰다듬기" style={[StyleSheet.absoluteFill, { transform: [{ scaleX: pose.walking && pose.right ? -1 : 1 }] }]}>
+            {equipped.back ? wear('back', equipped.back) : null}
+            <Image source={{ uri: YARD_ART[face] }} style={{ width: imgW, height: imgH }} />
+            {equipped.neck ? wear('neck', equipped.neck) : null}
+            {equipped.hand ? wear('hand', equipped.hand) : null}
           </Pressable>
           {bubble ? (
             <View pointerEvents="none" style={[styles.bubble, { bottom: imgH + 2 }]}>

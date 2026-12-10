@@ -105,6 +105,7 @@ function YardTab({ game, fullness, line, lineId, weather, onEditProfile, onTab, 
           onPet={game.petting}
           onProp={onProp}
           onNote={onSeek}
+          equipped={p.equipped}
           note={p.away ? `${game.awayNote ?? '찾지 마라. 진짜로.'} (누르면 찾으러 감)` : null}
         />
         <Text style={{ color: t.sub, fontSize: 12 }}>{stage.line} · 소품 눌러 봐라.</Text>
