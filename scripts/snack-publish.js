@@ -29,6 +29,11 @@ dependencies['react-native-svg'] = { version: '15.15.3' };
     const m = v.contents.match(/[:<,(]\s*-?\d+(\s*\|\s*-?\d+)+\s*[;,)}>=]/);
     if (m) { console.error('Numeric literal union type in', f, ':', m[0], '(use number)'); process.exit(2); }
   }
+  // Snack 웹 편집기가 첫 import 줄을 한 번 더 붙이는 일이 있어, 진입 파일의 첫 import는 부작용 import여야 한다
+  for (const f of ['App.tsx', 'src/AppRoot.tsx']) {
+    const first = files[f].contents.split('\n').find((l) => /^import /.test(l));
+    if (!/^import '[^']+';$/.test(first || '')) { console.error('First import of', f, 'must be a side-effect import:', first); process.exit(2); }
+  }
   if (!/export default/.test(files['App.tsx'].contents)) { console.error('App.tsx has no default export'); process.exit(2); }
   const snack = new Snack({ name, description: '대흥동 산책 + 냥반 키우기', sdkVersion: '58.0.0', files, dependencies });
   const t0 = Date.now();

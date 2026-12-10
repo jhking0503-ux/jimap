@@ -1,3 +1,6 @@
+// Snack 웹 편집기가 이 파일의 첫 import 줄을 한 번 더 붙이는 일이 있다.
+// 그래서 첫 import는 두 번 들어가도 괜찮은 '부작용 import'로 둔다. 지우지 말 것.
+import 'react-native-gesture-handler';
 import { kv } from './storage/kv';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
