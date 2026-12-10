@@ -23,6 +23,12 @@ dependencies['react-native-svg'] = { version: '15.15.3' };
     if (dup) { console.error('DUPLICATE IMPORT in', f, ':', dup); process.exit(2); }
   }
   for (const [f, v] of Object.entries(files)) if (/AsyncStorage/.test(v.contents)) { console.error('AsyncStorage name found in', f, '(use src/storage/kv)'); process.exit(2); }
+  // Snack 편집기 파서가 못 읽는 문법: 숫자 리터럴 유니온 타입 (예: 1 | 2, 1 | -1)
+  for (const [f, v] of Object.entries(files)) {
+    if (!/\.tsx?$/.test(f)) continue;
+    const m = v.contents.match(/[:<,(]\s*-?\d+(\s*\|\s*-?\d+)+\s*[;,)}>=]/);
+    if (m) { console.error('Numeric literal union type in', f, ':', m[0], '(use number)'); process.exit(2); }
+  }
   if (!/export default/.test(files['App.tsx'].contents)) { console.error('App.tsx has no default export'); process.exit(2); }
   const snack = new Snack({ name, description: '대흥동 산책 + 냥반 키우기', sdkVersion: '58.0.0', files, dependencies });
   const t0 = Date.now();

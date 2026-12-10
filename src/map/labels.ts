@@ -1,6 +1,6 @@
 // 지도 이름표: OSM map.osm(아파트·학교·공원·관공서 이름, 중심점)과 상가정보 동별 가게 중심점으로 만든 것 (12/10)
 // tier: 1=멀리서도(z15~), 2=z16~, 3=z17~
-export type MapLabel = { name: string; kind: 'apt' | 'school' | 'park' | 'station' | 'public'; latitude: number; longitude: number; tier: 1 | 2 | 3 };
+export type MapLabel = { name: string; kind: 'apt' | 'school' | 'park' | 'station' | 'public'; latitude: number; longitude: number; tier: number };
 export const LABELS: MapLabel[] = [
   { name: "서강대학교", kind: 'school', latitude: 37.552514, longitude: 126.941409, tier: 1 },
   { name: "마포프레스티지자이", kind: 'apt', latitude: 37.55287, longitude: 126.947562, tier: 1 },
