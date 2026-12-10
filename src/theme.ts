@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { createContext, useContext, useSyncExternalStore } from 'react';
 import { useColorScheme } from 'react-native';
 import { kv } from './storage/kv';
 
@@ -17,6 +17,8 @@ const dark = {
   error: '#FF8A7A',
   bubble: '#F2F4F8',
   onBubble: '#11151F',
+  /** 테두리 굵기 */
+  lineW: 1,
 };
 
 const light: typeof dark = {
@@ -33,9 +35,31 @@ const light: typeof dark = {
   error: '#C0392B',
   bubble: '#11151F',
   onBubble: '#F7F8F3',
+  lineW: 1,
 };
 
-export type Theme = typeof dark;
+/** 냥반 마당: GPT 그림체 톤 (고동 외곽선, 크림·갈색, 강조는 우체통 빨강) */
+export const YARD: Theme = {
+  bg: '#FCF3EC',
+  card: '#F6E0D0',
+  border: '#30231E',
+  text: '#30231E',
+  sub: '#73584D',
+  lime: '#BC957C',
+  limeText: '#5D463E',
+  onLime: '#30231E',
+  place: '#8A6859',
+  stamp: '#C2503A',
+  error: '#B03A2E',
+  bubble: '#FCF3EC',
+  onBubble: '#30231E',
+  lineW: 2,
+};
+
+/** 이 안쪽 화면은 정해진 테마로 (마당) */
+export const ThemeOverride = createContext<Theme | null>(null);
+
+export type Theme = Omit<typeof dark, 'lineW'> & { lineW: number };
 
 export type ThemeMode = 'auto' | 'light' | 'dark';
 
@@ -71,5 +95,7 @@ export function useIsLight(): boolean {
 }
 
 export function useTheme(): Theme {
-  return useIsLight() ? light : dark;
+  const forced = useContext(ThemeOverride);
+  const isLight = useIsLight();
+  return forced ?? (isLight ? light : dark);
 }

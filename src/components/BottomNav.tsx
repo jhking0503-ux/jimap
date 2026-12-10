@@ -1,10 +1,10 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../theme';
 
-export const TABS = ['지도', '냥반', '소문', '내 장소'] as const;
+export const TABS = ['마당', '밖', '소문', '내 장소'] as const;
 export type Tab = (typeof TABS)[number];
 
-/** 하단 탭. 지도 / 냥반(키우기) / 소문(퀘스트·날씨) / 내 장소(도장·임장) */
+/** 하단 탭. 마당(냥반 키우기, 첫 화면) / 밖(지도) / 소문(퀘스트·날씨) / 내 장소(도장·임장) */
 export function BottomNav({ bottomInset, tab, onTab, dot }: { bottomInset: number; tab: Tab; onTab: (t: Tab) => void; dot?: Partial<Record<Tab, boolean>> }) {
   const t = useTheme();
   return (

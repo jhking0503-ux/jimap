@@ -31,7 +31,7 @@ import { NyangbanTab } from './screens/NyangbanTab';
 import { PlacesTab } from './screens/PlacesTab';
 import { RumorTab } from './screens/RumorTab';
 import { judge, walkMeters } from './transit/runOrNot';
-import { useTheme } from './theme';
+import { ThemeOverride, useTheme, YARD } from './theme';
 import { localDateKey } from './utils/date';
 import { pathLengthMeters } from './utils/geo';
 
@@ -69,7 +69,7 @@ function Home() {
   const weather = useWeather();
   const week = useWeekSteps(steps.steps);
   const comeback = useComeback();
-  const [tab, setTab] = useState<Tab>('지도');
+  const [tab, setTab] = useState<Tab>('마당');
   // 찾으러 가기 안내 켜짐
   const [seeking, setSeeking] = useState(false);
   const [showSubway, setShowSubway] = useState(false);
@@ -165,7 +165,7 @@ function Home() {
   const goodQuest = game.quests[0];
   const questLeft = game.quests.length - game.done.length;
   const toggle = (d: 'steps' | 'path') => setDetail((cur) => (cur === d ? null : d));
-  const foods = useMemo(() => (tab === '지도' ? filterFoods(foodFilter) : NO_FOODS), [tab, foodFilter]);
+  const foods = useMemo(() => (tab === '밖' ? filterFoods(foodFilter) : NO_FOODS), [tab, foodFilter]);
   const closeFood = useCallback(() => setFood(null), []);
   // 가출 숨바꼭질 힌트 (지도 점선 원, 이름 반쯤, 따뜻해/차가워)
   const hide = pet?.away ? pet.hide : null;
@@ -186,7 +186,7 @@ function Home() {
         hideCircle={hideCircle}
       />
 
-      {tab === '지도' && (
+      {tab === '밖' && (
         <>
           <View style={[styles.topBar, { top: insets.top + 8 }]} pointerEvents="box-none">
             <Pressable
@@ -224,18 +224,18 @@ function Home() {
         </>
       )}
 
-      {tab !== '지도' && (
-        <View style={[styles.screen, { backgroundColor: t.bg, paddingTop: insets.top, bottom: 53 + Math.max(insets.bottom, 12) }]}>
-          {tab === '냥반' && (
-            <NyangbanTab game={game} fullness={fullness} mood={talk.mood} line={talk.line} onEditProfile={() => setEditProfile(true)} />
+      {tab !== '밖' && (
+        <View style={[styles.screen, { backgroundColor: tab === '마당' ? YARD.bg : t.bg, paddingTop: insets.top, bottom: 53 + Math.max(insets.bottom, 12) }]}>
+          {tab === '마당' && (
+            <NyangbanTab game={game} fullness={fullness} line={talk.line} lineId={talk.id} weather={weather} onEditProfile={() => setEditProfile(true)} onTab={setTab} onSeek={() => (setTab('밖'), setSeeking(true))} />
           )}
-          {tab === '소문' && <RumorTab game={game} weather={weather} week={week} tracking={walk.tracking} steps={steps.steps} here={position} onPickFood={(f) => (setFood(f), setTab('지도'))} />}
+          {tab === '소문' && <RumorTab game={game} weather={weather} week={week} tracking={walk.tracking} steps={steps.steps} here={position} onPickFood={(f) => (setFood(f), setTab('밖'))} />}
           {tab === '내 장소' && <PlacesTab visits={visits} here={position} />}
         </View>
       )}
 
       <View style={styles.bottom} pointerEvents="box-none">
-        {tab === '지도' && (
+        {tab === '밖' && (
           <>
             <View style={styles.character} pointerEvents="box-none">
               {pet?.away && pet.hide && seeking ? (
@@ -244,7 +244,7 @@ function Home() {
                 </View>
               ) : pet?.away ? (
                 <View style={[styles.awayNote, { backgroundColor: t.card, borderColor: t.stamp }]}>
-                  <Pressable onPress={() => setTab('냥반')} accessibilityLabel="냥반 쪽지 보기">
+                  <Pressable onPress={() => setTab('마당')} accessibilityLabel="냥반 쪽지 보기">
                     <Text style={{ color: t.text, fontSize: 13, fontWeight: '700' }}>📜 {game.awayNote ?? '찾지 마라. 진짜로.'}</Text>
                     {hint?.nameHint && <Text style={{ color: t.sub, fontSize: 12 }}>힌트: {hint.nameHint}</Text>}
                     <Text style={{ color: t.stamp, fontSize: 12, fontWeight: '700' }}>{hint?.temp ? `${hint.temp} · 점선 원 안` : '점선 원 안에 숨음'}</Text>
@@ -335,7 +335,9 @@ function Home() {
             </View>
           </>
         )}
-        <BottomNav bottomInset={insets.bottom} tab={tab} onTab={(x) => (setTab(x), setFood(null))} dot={{ 소문: questLeft > 0 }} />
+        <ThemeOverride.Provider value={tab === '마당' ? YARD : null}>
+          <BottomNav bottomInset={insets.bottom} tab={tab} onTab={(x) => (setTab(x), setFood(null))} dot={{ 소문: questLeft > 0 }} />
+        </ThemeOverride.Provider>
       </View>
 
       {game.profile && (!game.profile.asked || editProfile) && (
@@ -347,7 +349,7 @@ function Home() {
           }}
         />
       )}
-      <StatusBar style={t.bg === '#11151F' ? 'light' : 'dark'} />
+      <StatusBar style={tab !== '마당' && t.bg === '#11151F' ? 'light' : 'dark'} />
     </View>
   );
 }

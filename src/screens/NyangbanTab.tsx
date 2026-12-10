@@ -1,43 +1,113 @@
-import { Image, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { useRef } from 'react';
+import { ScrollView, StyleSheet, Switch, Text, useWindowDimensions, View, type LayoutChangeEvent, type ScrollViewInstance } from 'react-native';
 import { CATS } from '../character/dex';
-import { NYANGBAN_FACES, type Mood } from '../character/faces';
 import * as P from '../character/pet';
 import { QUESTIONS, type Profile } from '../character/profile';
 import { saidToday } from '../character/say';
 import { Bar, Btn, Line, Section, ui } from '../components/ui';
 import type { Game } from '../hooks/useGame';
-import { useTheme } from '../theme';
+import type { Tab } from '../components/BottomNav';
+import { ThemeOverride, useTheme, YARD } from '../theme';
+import { weatherLine, type Weather } from '../weather/weather';
+import { YardScene, type Expr, type PropId } from '../yard/YardScene';
 
 /** 냥반 탭: 키우기 (상태·레벨·쓰다듬기·간식·공방·꾸미기·도감·대사 기록·내 정보) */
-export function NyangbanTab({ game, fullness, mood, line, onEditProfile }: { game: Game; fullness: number | null; mood: Mood; line: string; onEditProfile: () => void }) {
+type TabProps = {
+  game: Game;
+  fullness: number | null;
+  line: string;
+  lineId: number;
+  weather: Weather | null;
+  onEditProfile: () => void;
+  onTab: (t: Tab) => void;
+  onSeek: () => void;
+};
+
+/** 마당 탭: 냥반 방·마당 그림 + 키우기 (마당 톤으로 칠함) */
+export function NyangbanTab(props: TabProps) {
+  return (
+    <ThemeOverride.Provider value={YARD}>
+      <YardTab {...props} />
+    </ThemeOverride.Provider>
+  );
+}
+
+function YardTab({ game, fullness, line, lineId, weather, onEditProfile, onTab, onSeek }: TabProps) {
   const t = useTheme();
+  const { width } = useWindowDimensions();
+  const sceneW = width - 24 - 28;
+  const scroll = useRef<ScrollViewInstance>(null);
+  const marks = useRef<Record<string, number>>({});
+  const goTo = (key: string) => scroll.current?.scrollTo({ y: Math.max(0, (marks.current[key] ?? 0) - 8), animated: true });
   const p = game.pet;
   if (!p) return null;
+  const hour = new Date().getHours();
+  const expr: Expr = (fullness ?? 100) < 30 ? 'hungry' : p.mood < 30 ? 'sulky' : hour >= 23 || hour < 6 ? 'sleepy' : 'mwonya';
+  const say = game.shout;
+  const onProp = (id: PropId) => {
+    switch (id) {
+      case 'gat':
+        say('갓은 함부로 만지는 거 아니다.');
+        return goTo('dress');
+      case 'bedding':
+        say('간식은 이불 궤에 숨겨 뒀다.');
+        return goTo('snack');
+      case 'jar':
+        say('주운 재료는 장독에. 공방이다.');
+        return goTo('craft');
+      case 'lantern':
+        say('골목 식구들 얼굴이다.');
+        return goTo('dex');
+      case 'radio':
+        return say(weather ? weatherLine(weather) : '라디오 고장. 날씨 못 들었다.');
+      case 'window':
+        game.setSunset(!game.sunsetOn);
+        return say(game.sunsetOn ? '노을 알림 껐다. 해 지는 것도 모르겠네.' : '노을 알림 켰다. 해 지면 부른다.');
+      case 'bowl':
+        if ((fullness ?? 100) < 50) {
+          say('밥은 밖에 있다. 나가자.');
+          return onTab('밖');
+        }
+        return say('배부르다. 그릇은 장식이다.');
+      case 'mailbox':
+        say('오늘 소문 왔다.');
+        return onTab('소문');
+      case 'table':
+      case 'vase':
+        say('오늘 뭐 먹을지 소문 봐라.');
+        return onTab('소문');
+      case 'laundry':
+        say('착한 일 하나 하고 와라.');
+        return onTab('소문');
+      case 'pouf':
+        return say('놀이는 준비 중. 방석은 내 거다.');
+      case 'tree':
+        return say('나무 밑은 내 자리다.');
+      case 'gate':
+        say('나가자. 밥은 밖에 있다.');
+        return onTab('밖');
+    }
+  };
   const lv = P.levelOf(p.xp);
   const stage = P.stageOf(lv.level);
   const nextStage = P.STAGES.find((s) => s.from > lv.level);
   const said = saidToday();
 
   return (
-    <ScrollView contentContainerStyle={styles.wrap}>
+    <ScrollView ref={scroll} style={{ backgroundColor: t.bg }} contentContainerStyle={styles.wrap}>
       <Section title={`${stage.name} 냥반 · Lv.${lv.level}`} right={<Text style={{ color: t.sub, fontSize: 12 }}>{P.moodWord(p, fullness)}</Text>}>
-        <View style={styles.hero}>
-          {p.away ? (
-            <View style={[styles.empty, { borderColor: t.border }]}>
-              <Text style={{ color: t.text, textAlign: 'center', fontWeight: '700' }}>📜 {game.awayNote ?? '찾지 마라. 진짜로.'}</Text>
-              <Text style={{ color: t.sub, textAlign: 'center', fontSize: 12 }}>점선 원 안에 숨음.{'\n'}40m 안이면 찾음.</Text>
-            </View>
-          ) : (
-            <Pressable onPress={game.petting} accessibilityLabel="냥반 쓰다듬기">
-              <Image source={{ uri: NYANGBAN_FACES[mood] }} style={{ width: 120, height: 120 }} />
-              <Text style={styles.badge}>{P.badgeOf(p)}</Text>
-            </Pressable>
-          )}
-          <View style={{ flex: 1, gap: 6 }}>
-            <Text style={{ color: t.text, fontSize: 14, fontWeight: '600' }}>{line || stage.line}</Text>
-            <Text style={{ color: t.sub, fontSize: 12 }}>{stage.line}</Text>
-          </View>
-        </View>
+        <YardScene
+          width={sceneW}
+          away={p.away}
+          expr={expr}
+          line={line}
+          lineId={lineId}
+          onPet={game.petting}
+          onProp={onProp}
+          onNote={onSeek}
+          note={p.away ? `${game.awayNote ?? '찾지 마라. 진짜로.'} (누르면 찾으러 감)` : null}
+        />
+        <Text style={{ color: t.sub, fontSize: 12 }}>{stage.line} · 소품 눌러 봐라.</Text>
         <Bar label={`경험치 (다음 레벨까지 ${lv.need - lv.into})`} value={lv.into} max={lv.need} hint={`${lv.into} / ${lv.need}`} />
         <Bar label="배부름 (밖에서만 참)" value={fullness ?? 0} color={(fullness ?? 0) < 30 ? t.stamp : t.lime} />
         <Bar label="기분 (30 아래 삐짐, 경험치 반)" value={p.mood} color={p.mood < 30 ? t.stamp : t.lime} />
@@ -52,6 +122,7 @@ export function NyangbanTab({ game, fullness, mood, line, onEditProfile }: { gam
         </View>
       </Section>
 
+      <View onLayout={(e: LayoutChangeEvent) => (marks.current.snack = e.nativeEvent.layout.y)} />
       <Section title="간식 주기" right={<Text style={{ color: t.sub, fontSize: 12 }}>기분만 오름. 밥은 밖에서</Text>}>
         <View style={ui.wrap}>
           {P.SNACKS.map((s) => (
@@ -61,6 +132,7 @@ export function NyangbanTab({ game, fullness, mood, line, onEditProfile }: { gam
         <Text style={{ color: t.sub, fontSize: 12 }}>간식: 체크인·3,000보·퀘스트·공방</Text>
       </Section>
 
+      <View onLayout={(e: LayoutChangeEvent) => (marks.current.craft = e.nativeEvent.layout.y)} />
       <Section title="냥반 공방" right={<Text style={{ color: t.sub, fontSize: 12 }}>주운 재료 → 간식·꾸미기</Text>}>
         <Text style={{ color: t.text, fontSize: 13 }}>
           가진 재료: {P.MATS.map((m) => `${m} ${p.mats[m] ?? 0}`).join(' · ')}
@@ -76,6 +148,7 @@ export function NyangbanTab({ game, fullness, mood, line, onEditProfile }: { gam
         <Text style={{ color: t.sub, fontSize: 12 }}>재료: 산책 중 줍줍, 지도 반짝이(✨)</Text>
       </Section>
 
+      <View onLayout={(e: LayoutChangeEvent) => (marks.current.dress = e.nativeEvent.layout.y)} />
       <Section title="꾸미기" right={<Text style={{ color: t.sub, fontSize: 12 }}>머리·목·손·등</Text>}>
         {P.ITEMS.map((it) => {
           const has = P.hasItem(p, it);
@@ -102,6 +175,7 @@ export function NyangbanTab({ game, fullness, mood, line, onEditProfile }: { gam
         <Text style={{ color: t.sub, fontSize: 12 }}>옷 입히기 슬롯은 다음에 늘림.</Text>
       </Section>
 
+      <View onLayout={(e: LayoutChangeEvent) => (marks.current.dex = e.nativeEvent.layout.y)} />
       <Section title="골목 식구 도감" right={<Text style={{ color: t.sub, fontSize: 12 }}>1 / {CATS.length + 1}</Text>}>
         <Line left="냥반 · 흰둥이 · 내 수호" right="만남" />
         {CATS.map((c) => (
@@ -152,8 +226,5 @@ function ProfileSummary({ profile }: { profile: Profile }) {
 
 const styles = StyleSheet.create({
   wrap: { padding: 12, gap: 12, paddingBottom: 24 },
-  hero: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  badge: { position: 'absolute', right: 0, bottom: 0, fontSize: 24 },
-  empty: { width: 120, height: 120, borderRadius: 60, borderWidth: 1, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
 });

@@ -6,7 +6,7 @@ import { useTheme } from '../theme';
 export function Section({ title, right, children }: { title: string; right?: ReactNode; children: ReactNode }) {
   const t = useTheme();
   return (
-    <View style={[s.section, { backgroundColor: t.card, borderColor: t.border }]}>
+    <View style={[s.section, { backgroundColor: t.card, borderColor: t.border, borderWidth: t.lineW }]}>
       <View style={s.head}>
         <Text style={[s.title, { color: t.text }]}>{title}</Text>
         {right}
@@ -25,7 +25,7 @@ export function Bar({ label, value, max = 100, color, hint }: { label: string; v
         <Text style={[s.small, { color: t.sub }]}>{label}</Text>
         <Text style={[s.small, { color: t.text }]}>{hint ?? `${Math.round(value)}`}</Text>
       </View>
-      <View style={[s.track, { backgroundColor: t.border }]}>
+      <View style={[s.track, t.lineW > 1 ? { backgroundColor: t.bg, borderColor: t.border, borderWidth: 1.5, height: 12, borderRadius: 6 } : { backgroundColor: t.border }]}>
         <View style={{ width: `${pct}%`, height: '100%', backgroundColor: color ?? t.lime }} />
       </View>
     </View>
@@ -39,7 +39,7 @@ export function Btn({ label, onPress, primary, disabled }: { label: string; onPr
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
-      style={[s.btn, { backgroundColor: primary ? t.lime : t.bg, borderColor: t.border, opacity: disabled ? 0.4 : 1 }]}
+      style={[s.btn, { backgroundColor: primary ? t.lime : t.bg, borderColor: t.border, borderWidth: t.lineW, opacity: disabled ? 0.4 : 1 }]}
     >
       <Text style={[s.btnText, { color: primary ? t.onLime : t.text }]}>{label}</Text>
     </Pressable>
