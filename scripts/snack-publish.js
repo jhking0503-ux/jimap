@@ -10,7 +10,7 @@ const files = {};
 for (const f of list) if (fs.existsSync(path.join(repo, f))) files[f] = { type: 'CODE', contents: fs.readFileSync(path.join(repo, f), 'utf8') };
 const pkg = JSON.parse(fs.readFileSync(path.join(repo, 'package.json'), 'utf8'));
 const dependencies = {};
-for (const d of ['expo-sensors', 'expo-location', '@react-native-async-storage/async-storage', 'react-native-safe-area-context', 'expo-status-bar', 'expo-notifications', 'expo-image-picker', 'react-native-svg'])
+for (const d of ['expo-sensors', 'expo-location', '@react-native-async-storage/async-storage', 'react-native-safe-area-context', 'expo-status-bar', 'expo-notifications', 'expo-image-picker', 'react-native-svg', 'react-native-gesture-handler', 'react-native-reanimated'])
   dependencies[d] = { version: pkg.dependencies[d] };
 // snackager가 react-native-svg 15.16.0을 못 묶어서 Snack에서만 15.15.3 사용
 dependencies['react-native-svg'] = { version: '15.15.3' };

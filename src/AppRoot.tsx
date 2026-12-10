@@ -2,6 +2,7 @@ import { kv } from './storage/kv';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import { PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomNav, type Tab } from './components/BottomNav';
 import { FoodCard, FoodFilterBar, filterFoods, type FoodFilter } from './components/FoodLayer';
@@ -23,6 +24,7 @@ import { useWeekSteps } from './hooks/useWeekSteps';
 import { PLACES, type Place } from './places/daeheung';
 import { useHere } from './hooks/useHere';
 import { Draggable } from './components/Draggable';
+import { SeekGuide } from './components/SeekGuide';
 import { hintCircle, hintOf } from './character/hideSeek';
 import type { Food } from './places/food';
 import { NyangbanTab } from './screens/NyangbanTab';
@@ -37,9 +39,11 @@ const NO_FOODS: Food[] = [];
 
 export default function App() {
   return (
-    <SafeAreaProvider>
-      <Home />
-    </SafeAreaProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        <Home />
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }
 
@@ -66,6 +70,8 @@ function Home() {
   const week = useWeekSteps(steps.steps);
   const comeback = useComeback();
   const [tab, setTab] = useState<Tab>('지도');
+  // 찾으러 가기 안내 켜짐
+  const [seeking, setSeeking] = useState(false);
   const [showSubway, setShowSubway] = useState(false);
   const [detail, setDetail] = useState<'steps' | 'path' | null>(null);
   const [foodFilter, setFoodFilter] = useState<FoodFilter>('all');
@@ -232,12 +238,21 @@ function Home() {
         {tab === '지도' && (
           <>
             <View style={styles.character} pointerEvents="box-none">
-              {pet?.away ? (
-                <Pressable style={[styles.awayNote, { backgroundColor: t.card, borderColor: t.stamp }]} onPress={() => setTab('냥반')} accessibilityLabel="냥반 쪽지 보기">
-                  <Text style={{ color: t.text, fontSize: 13, fontWeight: '700' }}>📜 {game.awayNote ?? '찾지 마라. 진짜로.'}</Text>
-                  {hint?.nameHint && <Text style={{ color: t.sub, fontSize: 12 }}>힌트: {hint.nameHint}</Text>}
-                  <Text style={{ color: t.stamp, fontSize: 12, fontWeight: '700' }}>{hint?.temp ? `${hint.temp} · 점선 원 안 어딘가` : '지도 점선 원 안 어딘가에 숨었다'}</Text>
-                </Pressable>
+              {pet?.away && pet.hide && seeking ? (
+                <View style={styles.seek}>
+                  <SeekGuide hide={pet.hide} here={position} onAskWay={game.askWay} onClose={() => setSeeking(false)} />
+                </View>
+              ) : pet?.away ? (
+                <View style={[styles.awayNote, { backgroundColor: t.card, borderColor: t.stamp }]}>
+                  <Pressable onPress={() => setTab('냥반')} accessibilityLabel="냥반 쪽지 보기">
+                    <Text style={{ color: t.text, fontSize: 13, fontWeight: '700' }}>📜 {game.awayNote ?? '찾지 마라. 진짜로.'}</Text>
+                    {hint?.nameHint && <Text style={{ color: t.sub, fontSize: 12 }}>힌트: {hint.nameHint}</Text>}
+                    <Text style={{ color: t.stamp, fontSize: 12, fontWeight: '700' }}>{hint?.temp ? `${hint.temp} · 점선 원 안` : '점선 원 안에 숨음'}</Text>
+                  </Pressable>
+                  <Pressable onPress={() => setSeeking(true)} accessibilityRole="button" style={[styles.seekBtn, { backgroundColor: t.lime }]}>
+                    <Text style={{ color: t.onLime, fontWeight: '800', fontSize: 15 }}>🐾 찾으러 가기</Text>
+                  </Pressable>
+                </View>
               ) : (
                 <Draggable storageKey="nyangban:pos">
                 {(anchor) => (
@@ -379,6 +394,8 @@ const styles = StyleSheet.create({
   character: { alignItems: 'flex-end', paddingRight: 14, marginBottom: 8 },
   sheet: { marginHorizontal: 10, marginBottom: 10, borderRadius: 22, borderWidth: 1, padding: 16, paddingTop: 12, gap: 12 },
   handle: { width: 40, height: 5, borderRadius: 99, alignSelf: 'center' },
+  seek: { alignSelf: 'stretch', paddingLeft: 14 },
+  seekBtn: { marginTop: 6, borderRadius: 12, paddingVertical: 10, alignItems: 'center' },
   awayNote: { borderWidth: 1.5, borderStyle: 'dashed', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8, gap: 2, maxWidth: 240 },
   handleHit: { paddingVertical: 4, alignSelf: 'stretch', alignItems: 'center' },
   sheetFolded: { paddingVertical: 8, gap: 6 },

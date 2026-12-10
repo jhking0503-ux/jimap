@@ -6,7 +6,8 @@ import { distanceMeters, type LatLng } from '../utils/geo';
  * 가출하면 대흥동 장소 12곳 중 한 곳 근처에 숨는다. 지도에 넓은 힌트 원 → 시간이 지나거나 가까워지면
  * 이름 일부 힌트 → 걸을수록 "따뜻해/차가워". 40m 안에 들어가면 찾는다.
  */
-export type Hide = { placeId: string; latitude: number; longitude: number; since: number };
+/** easy: "그냥 길 알려줘"를 누름 → 화살표 정확, 보상 절반 */
+export type Hide = { placeId: string; latitude: number; longitude: number; since: number; easy?: boolean };
 
 export const FIND_RADIUS_M = 40;
 const CIRCLE_R = 230; // 힌트 원 반지름. 숨은 곳이 늘 이 원 안에 들어오게 중심을 최대 150m만 비튼다
@@ -45,6 +46,30 @@ export function hintOf(h: Hide, here: LatLng | null, now = Date.now()) {
   const temp =
     d == null ? null : d < 80 ? '뜨겁다! 코앞이다' : d < 200 ? '따뜻하다' : d < 400 ? '미지근하다' : d < 800 ? '차갑다' : '얼음장이다';
   return { circle: hintCircle(h), nameHint, temp, meters: d };
+}
+
+/** 북쪽 기준 방위각(도) */
+export function bearingDeg(a: LatLng, b: LatLng): number {
+  const r = Math.PI / 180;
+  const y = Math.sin((b.longitude - a.longitude) * r) * Math.cos(b.latitude * r);
+  const x = Math.cos(a.latitude * r) * Math.sin(b.latitude * r) - Math.sin(a.latitude * r) * Math.cos(b.latitude * r) * Math.cos((b.longitude - a.longitude) * r);
+  return ((Math.atan2(y, x) / r) + 360) % 360;
+}
+
+/**
+ * 찾으러 가기 안내: 방향(도)과 대충 거리.
+ * 힌트 단계가 낮을수록 화살표가 일부러 빗나가고(숨을 때마다 정해진 만큼, 흔들리진 않음) 거리도 뭉툭하다.
+ * 처음 ±60° · 100m 단위 → 이름 힌트 뜨면 ±30° · 50m → 200m 안 ±10° · 20m → 길 알려줘 0° · 10m
+ */
+export function guideOf(h: Hide, here: LatLng, now = Date.now()) {
+  const d = distanceMeters(here, h);
+  const named = now - h.since > 20 * 60_000 || d < 300;
+  const lv = h.easy ? 3 : d < 200 ? 2 : named ? 1 : 0;
+  const spread = [60, 30, 10, 0][lv];
+  const step = [100, 50, 20, 10][lv];
+  const skew = (((h.since / 7) % 200) / 100 - 1) * spread; // -spread ~ +spread
+  const meters = Math.max(step, Math.round(d / step) * step);
+  return { bearing: (bearingDeg(here, h) + skew + 360) % 360, meters, level: lv };
 }
 
 export const isFound = (h: Hide, here: LatLng) => distanceMeters(here, h) <= FIND_RADIUS_M;

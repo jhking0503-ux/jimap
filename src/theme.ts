@@ -1,6 +1,8 @@
+import { useSyncExternalStore } from 'react';
 import { useColorScheme } from 'react-native';
+import { kv } from './storage/kv';
 
-/** 밤산책 라임: 다크가 기본, 폰 설정이 라이트면 라이트 */
+/** 밤산책 라임: 다크가 기본. 폰 설정을 따르되, 앱 안 버튼으로 라이트·다크 고정 가능 */
 const dark = {
   bg: '#11151F',
   card: '#1A2030',
@@ -35,6 +37,39 @@ const light: typeof dark = {
 
 export type Theme = typeof dark;
 
+export type ThemeMode = 'auto' | 'light' | 'dark';
+
+// 앱 안 전환: 모든 화면이 같이 바뀌도록 작은 공용 저장소
+let mode: ThemeMode = 'auto';
+const subs = new Set<() => void>();
+const KEY = 'theme:mode';
+kv.getItem(KEY).then((v) => {
+  if (v === 'light' || v === 'dark') setThemeMode(v);
+});
+
+export function setThemeMode(m: ThemeMode) {
+  mode = m;
+  kv.setItem(KEY, m).catch(() => {});
+  subs.forEach((f) => f());
+}
+
+function subscribe(f: () => void) {
+  subs.add(f);
+  return () => {
+    subs.delete(f);
+  };
+}
+
+export function useThemeMode(): ThemeMode {
+  return useSyncExternalStore(subscribe, () => mode);
+}
+
+export function useIsLight(): boolean {
+  const sys = useColorScheme();
+  const m = useThemeMode();
+  return m === 'auto' ? sys === 'light' : m === 'light';
+}
+
 export function useTheme(): Theme {
-  return useColorScheme() === 'light' ? light : dark;
+  return useIsLight() ? light : dark;
 }

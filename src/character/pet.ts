@@ -138,16 +138,25 @@ export function runAway(p: PetState, now = Date.now()): PetState {
 }
 
 /** 숨은 곳 40m 안에 왔을 때: 귀가 + 보상. 처음 찾으면 가출 손수건 */
+/** 그냥 길 알려줘: 이번 숨바꼭질은 보상 절반 */
+export function easyMode(p: PetState): PetState {
+  return p.hide ? { ...p, hide: { ...p.hide, easy: true } } : p;
+}
+
 export function foundHim(p: PetState): { p: PetState; text: string } {
   const first = !p.owned.includes('kerchief');
   const s = randomOf(SNACKS);
+  // 길 알려줘로 찾으면 보상 절반, 간식 없음
+  const easy = !!p.hide?.easy;
+  const h = easy ? 0.5 : 1;
   const r = gain(
-    { ...p, away: false, lowSince: null, lastHide: p.hide?.placeId ?? null, hide: null, finds: p.finds + 1, snacks: addTo(p.snacks, s), owned: first ? [...p.owned, 'kerchief'] : p.owned },
-    40,
-    { bond: 5, mood: 40, dignity: 10 },
+    { ...p, away: false, lowSince: null, lastHide: p.hide?.placeId ?? null, hide: null, finds: p.finds + 1, snacks: easy ? p.snacks : addTo(p.snacks, s), owned: first ? [...p.owned, 'kerchief'] : p.owned },
+    40 * h,
+    { bond: 5 * h, mood: 40 * h, dignity: 10 * h },
   );
   const line = FOUND_LINES[p.finds % FOUND_LINES.length];
-  return { p: r.p, text: first ? `${line} 이 손수건은 길에서 주운 거다.` : `${line} ${s} 챙겨라.` };
+  if (first) return { p: r.p, text: `${line} 이 손수건, 길에서 주웠다.` };
+  return { p: r.p, text: easy ? `${line} 길 물어보고 왔지? 반만 쳐준다.` : `${line} ${s} 챙겨라.` };
 }
 
 export type Event = { levelUp?: number; stageUp?: Stage; newItem?: Item };

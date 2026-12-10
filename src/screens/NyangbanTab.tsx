@@ -25,7 +25,7 @@ export function NyangbanTab({ game, fullness, mood, line, onEditProfile }: { gam
           {p.away ? (
             <View style={[styles.empty, { borderColor: t.border }]}>
               <Text style={{ color: t.text, textAlign: 'center', fontWeight: '700' }}>📜 {game.awayNote ?? '찾지 마라. 진짜로.'}</Text>
-              <Text style={{ color: t.sub, textAlign: 'center', fontSize: 12 }}>지도 점선 원 안에 숨었다.{'\n'}40m 안에 가면 찾는다.</Text>
+              <Text style={{ color: t.sub, textAlign: 'center', fontSize: 12 }}>점선 원 안에 숨음.{'\n'}40m 안이면 찾음.</Text>
             </View>
           ) : (
             <Pressable onPress={game.petting} accessibilityLabel="냥반 쓰다듬기">
@@ -45,9 +45,7 @@ export function NyangbanTab({ game, fullness, mood, line, onEditProfile }: { gam
         <Line left="친밀도" right={`${p.bond}`} />
         <Line left="동네 인지도" right={`${p.fame}`} />
         <Line left="가출했다 찾은 횟수" right={`${p.finds ?? 0}`} />
-        {!p.away && (
-          <Btn label="(개발용) 지금 가출시키기" onPress={game.runAwayNow} />
-        )}
+        {p.away ? <Btn label="(개발용) 바로 찾기" onPress={game.findNow} /> : <Btn label="(개발용) 지금 가출시키기" onPress={game.runAwayNow} />}
         <Line left="다음 성장" right={nextStage ? `Lv.${nextStage.from} ${nextStage.name}` : '다 컸다'} dim />
         <View style={ui.wrap}>
           <Btn label="쓰다듬기" onPress={game.petting} primary />

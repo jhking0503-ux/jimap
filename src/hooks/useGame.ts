@@ -156,6 +156,21 @@ export function useGame(opts: { steps: number; tracking: boolean; position: LatL
     farm,
     /** 가출 쪽지 (가출할 때마다 다름) */
     awayNote: pet?.hide ? NOTES[Math.floor(pet.hide.since / 60_000) % NOTES.length] : null,
+    /** 그냥 길 알려줘 (보상 절반) */
+    askWay: () => {
+      const p = petRef.current;
+      if (!p?.away || p.hide?.easy) return;
+      update(P.easyMode(p));
+      shout('길 물어보냐. 보상 반이다.');
+    },
+    /** 개발용: 지금 그 자리에서 찾은 셈 치기 */
+    findNow: () => {
+      const p = petRef.current;
+      if (!p?.away) return;
+      const r = P.foundHim(p);
+      update(r.p);
+      shout(r.text);
+    },
     /** 개발용: 지금 가출시키기 */
     runAwayNow: () => {
       const p = petRef.current;
