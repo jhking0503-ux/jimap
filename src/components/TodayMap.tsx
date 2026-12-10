@@ -1,7 +1,6 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { Animated, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Reanimated, { runOnJS, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { Image } from 'react-native';
 import Svg, { G, Path } from 'react-native-svg';
 import { NYANGBAN_FACES } from '../character/faces';
@@ -89,21 +88,13 @@ export const TodayMap = memo(function TodayMap({ segments, here, visited, farm =
    * 같은 커밋 안에서 화면이 정확히 맞는다 (바깥 판을 되돌리지 않으니 깜빡임이 없다).
    * 바깥: 화면 = s·p + t. 안쪽 보정 comp = 커밋 때 (s, t)의 역.
    */
-  const svS = useSharedValue(1);
-  const svX = useSharedValue(0);
-  const svY = useSharedValue(0);
-  const baseS = useSharedValue(1);
-  const baseX = useSharedValue(0);
-  const baseY = useSharedValue(0);
-  const active = useSharedValue(0);
-  const zsv = useSharedValue(16);
+  // 바깥 판 이동·배율 (RN Animated: 값만 바꿔서 다시 그리지 않음). g는 손가락 계산용 숫자 사본
+  const [av] = useState(() => ({ s: new Animated.Value(1), x: new Animated.Value(0), y: new Animated.Value(0) }));
+  const g = useRef({ s: 1, x: 0, y: 0, bs: 1, bx: 0, by: 0, active: 0, zoom: 16 });
   useEffect(() => {
-    zsv.value = zoom;
-  }, [zoom, zsv]);
+    g.current.zoom = zoom;
+  }, [zoom]);
   const [comp, setComp] = useState<Comp>({ s: 1, x: 0, y: 0 });
-  const outerStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: svX.value }, { translateY: svY.value }, { scale: svS.value }],
-  }));
 
   const follow = here ?? segments.flat().at(-1) ?? DAEHEUNG_CENTER;
   const center = pinned ?? follow;
@@ -174,46 +165,53 @@ export const TodayMap = memo(function TodayMap({ segments, here, visited, farm =
     },
   }));
 
+  // 제스처 콜백은 터치 때만 g를 읽고 쓴다 (렌더 중엔 안 씀)
+  /* eslint-disable react-hooks/refs */
   const gesture = useMemo(() => {
+    const st = g.current;
+    const apply = () => {
+      av.x.setValue(st.x);
+      av.y.setValue(st.y);
+      av.s.setValue(st.s);
+    };
     const begin = () => {
-      'worklet';
-      active.value += 1;
+      st.active += 1;
     };
     const end = () => {
-      'worklet';
-      active.value = Math.max(0, active.value - 1);
-      if (active.value > 0) return;
-      const r = svS.value / baseS.value;
-      const dx = svX.value - r * baseX.value;
-      const dy = svY.value - r * baseY.value;
-      baseS.value = svS.value;
-      baseX.value = svX.value;
-      baseY.value = svY.value;
-      runOnJS(js.commit)(r, dx, dy, svS.value, svX.value, svY.value);
+      st.active = Math.max(0, st.active - 1);
+      if (st.active > 0) return;
+      const r = st.s / st.bs;
+      const dx = st.x - r * st.bx;
+      const dy = st.y - r * st.by;
+      st.bs = st.s;
+      st.bx = st.x;
+      st.by = st.y;
+      js.commit(r, dx, dy, st.s, st.x, st.y);
     };
     const pan = Gesture.Pan()
+      .runOnJS(true)
       .minDistance(4)
       .maxPointers(2)
       .onStart(begin)
       .onChange((e) => {
-        'worklet';
-        svX.set(svX.get() + e.changeX);
-        svY.set(svY.get() + e.changeY);
+        st.x += e.changeX;
+        st.y += e.changeY;
+        apply();
       })
       .onEnd(end);
     const pinch = Gesture.Pinch()
+      .runOnJS(true)
       .onStart(begin)
       .onChange((e) => {
-        'worklet';
         // 두 손가락 가운데를 고정한 채 키우기
-        const k = e.scaleChange;
-        const lo = 2 ** (MIN_ZOOM - 0.45 - zsv.value) * baseS.value;
-        const hi = 2 ** (MAX_ZOOM + 0.45 - zsv.value) * baseS.value;
-        const ns = Math.max(lo, Math.min(hi, svS.value * k));
-        const kk = ns / svS.value;
-        svX.set(e.focalX - kk * (e.focalX - svX.get()));
-        svY.set(e.focalY - kk * (e.focalY - svY.get()));
-        svS.set(ns);
+        const lo = 2 ** (MIN_ZOOM - 0.45 - st.zoom) * st.bs;
+        const hi = 2 ** (MAX_ZOOM + 0.45 - st.zoom) * st.bs;
+        const ns = Math.max(lo, Math.min(hi, st.s * e.scaleChange));
+        const kk = ns / st.s;
+        st.x = e.focalX - kk * (e.focalX - st.x);
+        st.y = e.focalY - kk * (e.focalY - st.y);
+        st.s = ns;
+        apply();
       })
       .onEnd(end);
     const single = Gesture.Tap()
@@ -230,9 +228,10 @@ export const TodayMap = memo(function TodayMap({ segments, here, visited, farm =
         if (ok) js.doubleTap(e.x, e.y);
       });
     return Gesture.Race(Gesture.Simultaneous(pan, pinch), Gesture.Exclusive(double, single));
-    // 공유 값·js는 바뀌지 않는다
+    // av·g·js는 바뀌지 않는다
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  /* eslint-enable react-hooks/refs */
 
   const dark = t.bg === '#11151F';
   const pal = dark ? PALETTE.dark : PALETTE.light;
@@ -298,7 +297,7 @@ export const TodayMap = memo(function TodayMap({ segments, here, visited, farm =
     <View style={[StyleSheet.absoluteFill, { backgroundColor: dark ? PALETTE.dark.land : PALETTE.light.land }]} onLayout={onLayout}>
       <GestureDetector gesture={gesture}>
       <View style={StyleSheet.absoluteFill} collapsable={false}>
-      <Reanimated.View style={[StyleSheet.absoluteFill, styles.origin, outerStyle]}>
+      <Animated.View style={[StyleSheet.absoluteFill, styles.origin, { transform: [{ translateX: av.x }, { translateY: av.y }, { scale: av.s }] }]}>
       <View style={[StyleSheet.absoluteFill, styles.origin, { transform: [{ translateX: -comp.x / comp.s }, { translateY: -comp.y / comp.s }, { scale: 1 / comp.s }] }]}>
       {svgLayer}
       {zoom <= 16 &&
@@ -380,7 +379,7 @@ export const TodayMap = memo(function TodayMap({ segments, here, visited, farm =
         </View>
       )}
       </View>
-      </Reanimated.View>
+      </Animated.View>
       </View>
       </GestureDetector>
       <Text pointerEvents="none" style={[styles.credit, { color: t.sub }]}>© OpenStreetMap contributors</Text>
