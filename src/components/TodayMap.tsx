@@ -22,10 +22,10 @@ const MAX_ZOOM = 18;
 const TILE = 256;
 
 /** 지도 색. 길 폭은 실제 미터 기준이라 확대하면 같이 굵어진다 (단위: SHAPE_UNIT) */
-// 귀여운 동네판: 건물은 테두리를 둥글게 부풀려 말랑하게, 공원은 파스텔, 산책로는 점선
+// 귀여운 동네판이지만 또렷하게: 건물·공원은 얇은 진한 윤곽선, 길은 테두리(casing)로 가장자리를 세운다
 const PALETTE = {
-  dark: { land: '#161B2A', building: '#2B3452', buildingEdge: '#323C5E', green: '#2A5545', school: '#3A3461', casing: null, major: '#4E5B7E', minor: '#38425F', foot: '#6C7BA3' },
-  light: { land: '#F3F1E7', building: '#E4DFCF', buildingEdge: '#DAD4C1', green: '#CDEBBA', school: '#EADFF5', casing: '#D6D2C2', major: '#FFFFFF', minor: '#FFFFFF', foot: '#B9C49F' },
+  dark: { land: '#141A29', building: '#232B45', buildingEdge: '#3B4772', green: '#244B39', greenEdge: '#3A7A5C', school: '#2F2950', casing: '#0A0D15', major: '#A9B5D6', minor: '#77839F', foot: '#8C9BC4' },
+  light: { land: '#EDEAE0', building: '#D3CCB6', buildingEdge: '#A39A7E', green: '#C3E5AB', greenEdge: '#86BD72', school: '#E3D5F0', casing: '#9F987F', major: '#FFFFFF', minor: '#FFFFFF', foot: '#93A06F' },
 };
 const WIDTH = { major: 15, minor: 8, foot: 2.2 };
 const CENTER16 = project(DAEHEUNG_CENTER, 16);
@@ -151,8 +151,8 @@ export function TodayMap({ segments, here, visited, farm = [], foods = [], selec
         <G transform={shapeTransform}>
           <Path d={SHAPES.green} fill={pal.green} />
           <Path d={SHAPES.school} fill={pal.school} />
-          <Path d={SHAPES.green} fill="none" stroke={pal.green} strokeWidth={6} strokeLinejoin="round" />
-          <Path d={SHAPES.building} fill={pal.building} stroke={pal.buildingEdge} strokeWidth={4} strokeLinejoin="round" />
+          <Path d={SHAPES.green} fill="none" stroke={pal.greenEdge} strokeWidth={1.2} />
+          <Path d={SHAPES.building} fill={pal.building} stroke={pal.buildingEdge} strokeWidth={1.2} strokeLinejoin="miter" />
           {pal.casing && <Path d={SHAPES.major} stroke={pal.casing} strokeWidth={WIDTH.major + 3} strokeLinecap="round" strokeLinejoin="round" fill="none" />}
           {pal.casing && <Path d={SHAPES.minor} stroke={pal.casing} strokeWidth={WIDTH.minor + 2.5} strokeLinecap="round" strokeLinejoin="round" fill="none" />}
           <Path d={SHAPES.foot} stroke={pal.foot} strokeWidth={WIDTH.foot} strokeDasharray="0.1 6" strokeLinecap="round" strokeLinejoin="round" fill="none" />

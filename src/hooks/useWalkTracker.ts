@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as Location from 'expo-location';
+import { askOpenSettings } from '../character/permits';
 import { loadDay, saveDay, type DayWalk, type WalkPoint } from '../storage/walkStore';
 import { localDateKey } from '../utils/date';
 import { distanceMeters } from '../utils/geo';
@@ -46,7 +47,8 @@ export function useWalkTracker() {
     setError(null);
     const perm = await Location.requestForegroundPermissionsAsync();
     if (!perm.granted) {
-      setError('위치 권한이 필요해요');
+      setError('위치 막혀 있으면 길 못 그린다. 설정에서 켜라.');
+      askOpenSettings('location');
       return;
     }
     // 새 구간 시작

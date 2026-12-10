@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import * as Location from 'expo-location';
 import type { LatLng } from '../utils/geo';
+import { askOpenSettings } from '../character/permits';
 
 /**
  * 앱이 열려 있는 동안 내 위치를 계속 잡는다 (산책 기록과 별개).
@@ -23,6 +24,7 @@ export function useHere() {
       if (!alive) return;
       if (!perm.granted) {
         setDenied(true);
+        askOpenSettings('location', true);
         return;
       }
       setDenied(false);

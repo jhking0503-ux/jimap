@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useRef } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomNav, type Tab } from './components/BottomNav';
@@ -22,6 +22,7 @@ import { useWeather } from './hooks/useWeather';
 import { useWeekSteps } from './hooks/useWeekSteps';
 import { PLACES, type Place } from './places/daeheung';
 import { useHere } from './hooks/useHere';
+import { Draggable } from './components/Draggable';
 import type { Food } from './places/food';
 import { NyangbanTab } from './screens/NyangbanTab';
 import { PlacesTab } from './screens/PlacesTab';
@@ -93,7 +94,15 @@ function Home() {
   }, [arrived]);
 
   const km = (walk.day.segments.reduce((sum, s) => sum + pathLengthMeters(s), 0) / 1000).toFixed(1);
-  const message = steps.error ?? walk.error ?? (live.denied ? '위치 권한을 켜야 내 위치가 보여요 (설정 → Expo Go → 위치)' : null) ?? (steps.available === false ? '이 기기는 만보기를 지원하지 않아요' : null);
+  const message = steps.error ?? walk.error ?? (live.denied ? '위치 막혀 있다. 어딨는지 모르겠다.' : null) ?? (steps.available === false ? '이 폰은 걸음을 못 센다. 내 탓 아니다.' : null);
+  // 안 되는 이유는 냥반이 말풍선으로도 말한다
+  const shoutRef = useRef(game.shout);
+  useEffect(() => {
+    shoutRef.current = game.shout;
+  });
+  useEffect(() => {
+    if (message) shoutRef.current(message);
+  }, [message]);
   const next = subway.arrivals
     .filter((a) => a.secondsLeft != null)
     .sort((a, b) => a.secondsLeft! - b.secondsLeft!)[0];
@@ -197,6 +206,7 @@ function Home() {
                   <Text style={[styles.pillText, { color: t.stamp }]}>냥반 가출 중. 500보 걸으면 찾는다</Text>
                 </Pressable>
               ) : (
+                <Draggable storageKey="nyangban:pos">
                 <Nyangban
                   mood={arrived ? 'praise' : talk.mood}
                   line={talk.line}
@@ -208,6 +218,7 @@ function Home() {
                   fullness={fullness}
                   badge={pet ? badgeOf(pet) : undefined}
                 />
+                </Draggable>
               )}
             </View>
             <View style={[styles.sheet, { backgroundColor: t.card, borderColor: t.border }]}>
@@ -229,7 +240,7 @@ function Home() {
               {detail === 'path' && (
                 <PathDetail segments={walk.day.segments} visited={[...visitedToday].map((id) => PLACES.find((p) => p.id === id)?.name).filter(Boolean) as string[]} />
               )}
-              {message && <Text style={[styles.error, { color: t.error }]}>{message}</Text>}
+              {message && <Text style={[styles.error, { color: t.error }]}>냥반: {message}</Text>}
               <View style={styles.actions}>
                 <Pressable
                   style={[styles.button, { flex: 1, backgroundColor: walk.tracking ? t.bg : t.lime, borderColor: t.border }]}

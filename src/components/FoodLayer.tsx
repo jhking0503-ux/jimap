@@ -1,6 +1,7 @@
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { foodsOf } from '../character/seasonal';
 import { CAT_NAMES, CERT_NAMES, catsForShopTypes, FOODS, naverAppUrl, naverUrl, type Food, type FoodCat } from '../places/food';
+import { foodLine } from '../places/foodLine';
 import { useTheme } from '../theme';
 import { distanceMeters, type LatLng } from '../utils/geo';
 
@@ -60,15 +61,10 @@ export async function openNaver(f: Food) {
 }
 
 /** 가게를 누르면 뜨는 작은 카드 */
-export function FoodCard({ food, from, filter, onClose }: { food: Food; from: LatLng | null; filter: FoodFilter; onClose: () => void }) {
+export function FoodCard({ food, from, onClose }: { food: Food; from: LatLng | null; filter?: FoodFilter; onClose: () => void }) {
   const t = useTheme();
   const m = from ? Math.round(distanceMeters(from, food)) : null;
-  const season = foodsOf().find((x) => catsForShopTypes(x.shop_types).includes(food.cat));
-  const line = season
-    ? `${season.ingredient} 철이다. ${season.menus[0]} 있나 물어봐라.`
-    : filter === 'cert'
-      ? '인증받은 집이다. 예의 갖춰라.'
-      : '걸어가서 먹어라. 그래야 밥값 한다.';
+  const line = foodLine(food, from);
   return (
     <View style={[styles.card, { backgroundColor: t.card, borderColor: t.border }]}>
       <View style={styles.row}>

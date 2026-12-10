@@ -327,12 +327,13 @@ export function nearestOf(cats: FoodCat[], from: LatLng, maxM = 800): (Food & { 
 
 export const catsForShopTypes = (types: string[]) => types.flatMap((t) => SHOP_TYPE[t] ?? []);
 
-/** 네이버 검색어: 매장명만 넣으면 전국 동명 가게가 섞이니 "마포구 ○○동 매장명"으로 좁힌다 */
-export const naverQuery = (f: Food) => `마포구 ${f.dong} ${f.name}`;
-
-/** 네이버지도 앱: 가게 좌표 근처에서 검색 */
+/**
+ * 네이버 검색: 검색어는 가게 이름만 (길게 붙이면 오히려 못 찾음),
+ * 대신 가게 좌표를 지도 중심으로 줘서 그 근처 결과가 먼저 뜨게 한다.
+ */
 export const naverAppUrl = (f: Food) =>
-  `nmap://search?query=${encodeURIComponent(naverQuery(f))}&lat=${f.latitude}&lng=${f.longitude}&appname=com.jiman.app`;
+  `nmap://search?query=${encodeURIComponent(f.name)}&lat=${f.latitude}&lng=${f.longitude}&zoom=17&appname=com.jiman.app`;
 
-/** 앱이 없을 때 웹 */
-export const naverUrl = (f: Food) => `https://map.naver.com/p/search/${encodeURIComponent(naverQuery(f))}`;
+/** 앱이 없을 때 웹: c=경도,위도,확대 */
+export const naverUrl = (f: Food) =>
+  `https://map.naver.com/p/search/${encodeURIComponent(f.name)}?c=${f.longitude},${f.latitude},17,0,0,0,dh`;

@@ -4,6 +4,7 @@ import { loadProfile, saveProfile, type Profile } from '../character/profile';
 import * as P from '../character/pet';
 import { scheduleSunset } from '../character/nag';
 import { PROOF_LINES, provePickup } from '../character/plogging';
+import { askOpenSettings } from '../character/permits';
 import { doubt, loadDone, REWARD, saveDone, todaysQuests, type QuestCtx } from '../quests/daily';
 import { farmPoints, FARM_RADIUS_M } from '../places/farm';
 import { distanceMeters, type LatLng } from '../utils/geo';
@@ -128,6 +129,8 @@ export function useGame(opts: { steps: number; tracking: boolean; position: LatL
   };
 
   return {
+    /** 안 되는 이유 등 냥반이 말풍선으로 한마디 */
+    shout,
     pet,
     profile,
     event,
@@ -155,6 +158,7 @@ export function useGame(opts: { steps: number; tracking: boolean; position: LatL
       const blocked = P.pickUpBlocked(p, tracking);
       if (blocked) return shout(blocked);
       const r = await provePickup();
+      if (r === 'denied') askOpenSettings('camera');
       if (r !== 'ok') return shout(PROOF_LINES[r]);
       act((x) => P.pickUp(x, tracking));
     },

@@ -1,3 +1,4 @@
+import { askOpenSettings } from '../character/permits';
 import { useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import { Pedometer } from 'expo-sensors';
@@ -27,7 +28,8 @@ export function useTodaySteps(): State {
         }
         const perm = await Pedometer.requestPermissionsAsync();
         if (!perm.granted) {
-          if (!cancelled) setState({ steps: 0, available: true, error: '동작 권한이 필요해요' });
+          if (!cancelled) setState({ steps: 0, available: true, error: '걸음 수 막혀 있다. 설정에서 동작 켜라.' });
+          askOpenSettings('motion', true);
           return;
         }
         if (Platform.OS === 'ios') {
@@ -39,8 +41,8 @@ export function useTodaySteps(): State {
         sub = Pedometer.watchStepCount(({ steps }) => {
           setState((s) => ({ ...s, steps: baseRef.current + steps }));
         });
-      } catch (e) {
-        if (!cancelled) setState((s) => ({ ...s, error: String(e) }));
+      } catch {
+        if (!cancelled) setState((s) => ({ ...s, error: '만보기가 삐졌다. 앱 껐다 켜 봐라.' }));
       }
     })();
 
