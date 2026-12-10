@@ -23,6 +23,7 @@ import { useWeekSteps } from './hooks/useWeekSteps';
 import { PLACES, type Place } from './places/daeheung';
 import { useHere } from './hooks/useHere';
 import { Draggable } from './components/Draggable';
+import { hintCircle, hintOf } from './character/hideSeek';
 import type { Food } from './places/food';
 import { NyangbanTab } from './screens/NyangbanTab';
 import { PlacesTab } from './screens/PlacesTab';
@@ -160,6 +161,10 @@ function Home() {
   const toggle = (d: 'steps' | 'path') => setDetail((cur) => (cur === d ? null : d));
   const foods = useMemo(() => (tab === '지도' ? filterFoods(foodFilter) : NO_FOODS), [tab, foodFilter]);
   const closeFood = useCallback(() => setFood(null), []);
+  // 가출 숨바꼭질 힌트 (지도 점선 원, 이름 반쯤, 따뜻해/차가워)
+  const hide = pet?.away ? pet.hide : null;
+  const hint = hide ? hintOf(hide, position) : null;
+  const hideCircle = useMemo(() => (hide ? hintCircle(hide) : null), [hide]);
 
   return (
     <View style={[styles.container, { backgroundColor: t.bg }]}>
@@ -172,6 +177,7 @@ function Home() {
         selectedFood={food?.id}
         onPickFood={setFood}
         onTapEmpty={closeFood}
+        hideCircle={hideCircle}
       />
 
       {tab === '지도' && (
@@ -227,8 +233,10 @@ function Home() {
           <>
             <View style={styles.character} pointerEvents="box-none">
               {pet?.away ? (
-                <Pressable style={[styles.pill, { backgroundColor: t.card }]} onPress={() => setTab('냥반')}>
-                  <Text style={[styles.pillText, { color: t.stamp }]}>냥반 가출 중. 500보 걸으면 찾는다</Text>
+                <Pressable style={[styles.awayNote, { backgroundColor: t.card, borderColor: t.stamp }]} onPress={() => setTab('냥반')} accessibilityLabel="냥반 쪽지 보기">
+                  <Text style={{ color: t.text, fontSize: 13, fontWeight: '700' }}>📜 {game.awayNote ?? '찾지 마라. 진짜로.'}</Text>
+                  {hint?.nameHint && <Text style={{ color: t.sub, fontSize: 12 }}>힌트: {hint.nameHint}</Text>}
+                  <Text style={{ color: t.stamp, fontSize: 12, fontWeight: '700' }}>{hint?.temp ? `${hint.temp} · 점선 원 안 어딘가` : '지도 점선 원 안 어딘가에 숨었다'}</Text>
                 </Pressable>
               ) : (
                 <Draggable storageKey="nyangban:pos">
@@ -371,6 +379,7 @@ const styles = StyleSheet.create({
   character: { alignItems: 'flex-end', paddingRight: 14, marginBottom: 8 },
   sheet: { marginHorizontal: 10, marginBottom: 10, borderRadius: 22, borderWidth: 1, padding: 16, paddingTop: 12, gap: 12 },
   handle: { width: 40, height: 5, borderRadius: 99, alignSelf: 'center' },
+  awayNote: { borderWidth: 1.5, borderStyle: 'dashed', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8, gap: 2, maxWidth: 240 },
   handleHit: { paddingVertical: 4, alignSelf: 'stretch', alignItems: 'center' },
   sheetFolded: { paddingVertical: 8, gap: 6 },
   foldedRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },

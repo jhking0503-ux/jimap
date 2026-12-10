@@ -24,7 +24,8 @@ export function NyangbanTab({ game, fullness, mood, line, onEditProfile }: { gam
         <View style={styles.hero}>
           {p.away ? (
             <View style={[styles.empty, { borderColor: t.border }]}>
-              <Text style={{ color: t.sub, textAlign: 'center' }}>골목으로 나갔다.{'\n'}산책 500보면 찾는다.</Text>
+              <Text style={{ color: t.text, textAlign: 'center', fontWeight: '700' }}>📜 {game.awayNote ?? '찾지 마라. 진짜로.'}</Text>
+              <Text style={{ color: t.sub, textAlign: 'center', fontSize: 12 }}>지도 점선 원 안에 숨었다.{'\n'}40m 안에 가면 찾는다.</Text>
             </View>
           ) : (
             <Pressable onPress={game.petting} accessibilityLabel="냥반 쓰다듬기">
@@ -43,6 +44,10 @@ export function NyangbanTab({ game, fullness, mood, line, onEditProfile }: { gam
         <Bar label="체통 (80 넘으면 경험치 1.2배)" value={p.dignity} color={t.place} />
         <Line left="친밀도" right={`${p.bond}`} />
         <Line left="동네 인지도" right={`${p.fame}`} />
+        <Line left="가출했다 찾은 횟수" right={`${p.finds ?? 0}`} />
+        {!p.away && (
+          <Btn label="(개발용) 지금 가출시키기" onPress={game.runAwayNow} />
+        )}
         <Line left="다음 성장" right={nextStage ? `Lv.${nextStage.from} ${nextStage.name}` : '다 컸다'} dim />
         <View style={ui.wrap}>
           <Btn label="쓰다듬기" onPress={game.petting} primary />
@@ -85,7 +90,7 @@ export function NyangbanTab({ game, fullness, mood, line, onEditProfile }: { gam
                   {it.name} · {P.SLOT_NAMES[it.slot]}
                 </Text>
                 <Text style={{ color: t.sub, fontSize: 12 }}>
-                  {has ? it.story : it.level ? `Lv.${it.level}에 생김` : `재료: ${Object.entries(it.craft ?? {}).map(([m, n]) => `${m} ${n}`).join(', ')}`}
+                  {has ? it.story : it.level ? `Lv.${it.level}에 생김` : !it.craft ? '가출한 냥반을 찾으면 생김' : `재료: ${Object.entries(it.craft ?? {}).map(([m, n]) => `${m} ${n}`).join(', ')}`}
                 </Text>
               </View>
               {has ? (

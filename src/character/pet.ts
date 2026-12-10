@@ -1,5 +1,6 @@
 import { kv } from '../storage/kv';
 import { localDateKey } from '../utils/date';
+import { FOUND_LINES, pickHide, type Hide } from './hideSeek';
 
 /**
  * 다마고치 냥반. 전부 이 폰에만 저장. 밥(배부름, hunger.ts)은 여전히 밖에서만 찬다.
@@ -52,6 +53,7 @@ export const ITEMS: Item[] = [
   { id: 'scarf', slot: 'neck', name: '전단지 목도리', emoji: '🧣', craft: { 전단지: 3, 폐지: 2 }, story: '동네 전단지로 짰다. 느좋 할매 솜씨.' },
   { id: 'glasses', slot: 'hand', name: '돋보기', emoji: '🔍', level: 12, story: '가게 원산지 볼 때 쓴다. 감다살한테 빌린 거.' },
   { id: 'lantern', slot: 'back', name: '청사초롱', emoji: '🏮', level: 20, story: '밤산책용. 큰길만 비춘다.' },
+  { id: 'kerchief', slot: 'neck', name: '가출 손수건', emoji: '🧺', story: '가출했다 찾으러 와 준 날 받은 것. 길에서 주웠다고 우긴다.' },
   { id: 'seal', slot: 'back', name: '동네 인장', emoji: '🔖', level: 40, story: '동네 원로만 찍는 도장. 함부로 안 준다.' },
 ];
 
@@ -92,6 +94,9 @@ export type PetState = {
   places: string[]; // 가 본 장소 (인지도·새 장소 보너스)
   lowSince: number | null;
   away: boolean; // 가출 중
+  hide: Hide | null; // 가출해서 숨은 곳
+  lastHide: string | null;
+  finds: number; // 찾은 횟수
 };
 
 const KEY = 'nyangban:pet';
@@ -102,7 +107,7 @@ export function freshPet(): PetState {
     mood: 70, dignity: 70, bond: 0, fame: 0, xp: 0, updatedAt: Date.now(), day: localDateKey(),
     stepXp: 0, bondPets: 0, snackSteps: 0, earlyBonusDay: null, pets: [],
     snacks: { 츄르: 1 }, mats: {}, owned: [], equipped: { head: 'gat' },
-    pickups: [], farmed: [], places: [], lowSince: null, away: false,
+    pickups: [], farmed: [], places: [], lowSince: null, away: false, hide: null, lastHide: null, finds: 0,
   };
 }
 
@@ -121,8 +126,28 @@ export function tick(p: PetState, fullness: number | null, now = Date.now()): Pe
   const low = fullness != null && fullness <= 0 && next.mood < 15;
   if (low && next.lowSince == null) next.lowSince = now;
   if (!low && !next.away) next.lowSince = null;
-  if (next.lowSince != null && now - next.lowSince > 12 * 3_600_000) next.away = true;
+  // 가출: 굶고 삐진 채 12시간, 또는 하루 넘게 안 열어 봄
+  if (!next.away && ((next.lowSince != null && now - next.lowSince > 12 * 3_600_000) || hours > 24)) next = runAway(next, now);
+  if (next.away && !next.hide) next = { ...next, hide: pickHide(now, next.lastHide) };
   return next;
+}
+
+/** 가출시키기 (개발용 버튼도 이걸 쓴다) */
+export function runAway(p: PetState, now = Date.now()): PetState {
+  return { ...p, away: true, hide: pickHide(now, p.lastHide), mood: clamp(Math.min(p.mood, 25)) };
+}
+
+/** 숨은 곳 40m 안에 왔을 때: 귀가 + 보상. 처음 찾으면 가출 손수건 */
+export function foundHim(p: PetState): { p: PetState; text: string } {
+  const first = !p.owned.includes('kerchief');
+  const s = randomOf(SNACKS);
+  const r = gain(
+    { ...p, away: false, lowSince: null, lastHide: p.hide?.placeId ?? null, hide: null, finds: p.finds + 1, snacks: addTo(p.snacks, s), owned: first ? [...p.owned, 'kerchief'] : p.owned },
+    40,
+    { bond: 5, mood: 40, dignity: 10 },
+  );
+  const line = FOUND_LINES[p.finds % FOUND_LINES.length];
+  return { p: r.p, text: first ? `${line} 이 손수건은 길에서 주운 거다.` : `${line} ${s} 챙겨라.` };
 }
 
 export type Event = { levelUp?: number; stageUp?: Stage; newItem?: Item };
@@ -182,10 +207,6 @@ export function onSteps(p: PetState, todaySteps: number, tracking: boolean, now 
     next = { ...next, dignity: clamp(next.dignity + 20), earlyBonusDay: next.day };
     text = text ?? '아침 산책이라. 체통이 선다.';
   }
-  if (next.away && tracking && todaySteps >= 500) {
-    next = { ...next, away: false, lowSince: null, mood: clamp(next.mood + 30) };
-    text = '…찾으러 왔느냐. 걱정한 거 아니다.';
-  }
   return { p: next, text };
 }
 
@@ -194,11 +215,11 @@ export function onCheckIn(p: PetState, placeId: string): { p: PetState; text: st
   const s = randomOf(SNACKS);
   const wasAway = p.away;
   const r = gain(
-    { ...p, places: isNew ? [...p.places, placeId] : p.places, snacks: addTo(p.snacks, s), away: false, lowSince: null },
+    { ...p, places: isNew ? [...p.places, placeId] : p.places, snacks: addTo(p.snacks, s) },
     XP.checkin + (isNew ? XP.newPlace : 0),
     { bond: 3, fame: isNew ? 10 : 2, mood: 10, dignity: 10 },
   );
-  const text = wasAway ? '…찾으러 왔느냐. 걱정한 거 아니다.' : announce(r.ev, isNew ? `처음 온 곳이다. 인지도 +10. ${s} 챙겨라.` : `또 왔구나. 단골 되겠다. ${s}.`);
+  const text = wasAway ? '(냥반이 없다. 여긴 아닌가 보다)' : announce(r.ev, isNew ? `처음 온 곳이다. 인지도 +10. ${s} 챙겨라.` : `또 왔구나. 단골 되겠다. ${s}.`);
   return { p: r.p, text };
 }
 
@@ -302,7 +323,7 @@ const SNACK_LINES: Record<Snack, string> = {
 
 /** 상태를 한 단어로 */
 export function moodWord(p: PetState, fullness: number | null): string {
-  if (p.away) return '가출 중 (산책하면 찾음)';
+  if (p.away) return '가출 중 (찾으러 가야 함)';
   if (fullness != null && fullness < 15) return '굶주림';
   if (p.mood < 30) return '삐짐 (경험치 절반)';
   if (p.dignity >= 80) return '체통 만렙 (경험치 1.2배)';

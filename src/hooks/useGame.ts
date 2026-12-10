@@ -8,6 +8,7 @@ import { askOpenSettings } from '../character/permits';
 import { doubt, loadDone, REWARD, saveDone, todaysQuests, type QuestCtx } from '../quests/daily';
 import { farmPoints, FARM_RADIUS_M } from '../places/farm';
 import { distanceMeters, type LatLng } from '../utils/geo';
+import { isFound, NOTES } from '../character/hideSeek';
 
 /**
  * 냥반 키우기 상태 한곳 모음: 기분·체통·친밀도, 간식·재료·소품, 프로필, 일일 퀘스트, 파밍, 노을 알림.
@@ -69,6 +70,16 @@ export function useGame(opts: { steps: number; tracking: boolean; position: LatL
       update(r.p);
       shout(r.text);
     }
+  }, [position, update]);
+
+  // 가출 숨바꼭질: 숨은 곳 40m 안에 들어오면 찾음
+  useEffect(() => {
+    const p = petRef.current;
+    if (!p?.away || !p.hide || !position) return;
+    if (!isFound(p.hide, position)) return;
+    const r = P.foundHim(p);
+    update(r.p);
+    shout(r.text);
   }, [position, update]);
 
   const onCheckIn = useCallback(
@@ -143,6 +154,15 @@ export function useGame(opts: { steps: number; tracking: boolean; position: LatL
     done,
     sunsetOn,
     farm,
+    /** 가출 쪽지 (가출할 때마다 다름) */
+    awayNote: pet?.hide ? NOTES[Math.floor(pet.hide.since / 60_000) % NOTES.length] : null,
+    /** 개발용: 지금 가출시키기 */
+    runAwayNow: () => {
+      const p = petRef.current;
+      if (!p || p.away) return;
+      update(P.runAway(p));
+      shout('찾지 마라. 진짜로.');
+    },
     setSunset: (on: boolean) => {
       setSunsetOn(on);
       kv.setItem('setting:sunset', on ? 'on' : 'off').catch(() => {});

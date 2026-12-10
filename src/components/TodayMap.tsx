@@ -65,9 +65,11 @@ type Props = {
   onPickFood?: (f: Food) => void;
   /** 지도 빈 곳을 한 번 톡 (가게 카드 닫기 등) */
   onTapEmpty?: () => void;
+  /** 가출한 냥반이 숨은 구역 (점선 원) */
+  hideCircle?: (LatLng & { radius: number }) | null;
 };
 
-export const TodayMap = memo(function TodayMap({ segments, here, visited, farm = [], foods = [], selectedFood, onPickFood, onTapEmpty }: Props) {
+export const TodayMap = memo(function TodayMap({ segments, here, visited, farm = [], foods = [], selectedFood, onPickFood, onTapEmpty, hideCircle }: Props) {
   const t = useTheme();
   const [size, setSize] = useState({ w: 0, h: 0 });
   const onLayout = (e: LayoutChangeEvent) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height });
@@ -234,6 +236,21 @@ export const TodayMap = memo(function TodayMap({ segments, here, visited, farm =
           </Text>
         );
       })}
+      {hideCircle &&
+        (() => {
+          // 미터 → 화면 픽셀
+          const c0 = toScreen(hideCircle);
+          const mPerPx = (156543.03 * Math.cos((hideCircle.latitude * Math.PI) / 180)) / 2 ** zoom;
+          const r = hideCircle.radius / mPerPx;
+          return (
+            <View
+              pointerEvents="none"
+              style={[styles.hideCircle, { left: c0.x - r, top: c0.y - r, width: r * 2, height: r * 2, borderRadius: r, borderColor: t.stamp, backgroundColor: dark ? 'rgba(255,181,71,0.08)' : 'rgba(184,110,0,0.07)' }]}
+            >
+              <Text style={[styles.hideMark, { color: t.stamp }]}>?</Text>
+            </View>
+          );
+        })()}
       {lines.map((l) => (
         <View
           key={l.key}
@@ -341,5 +358,7 @@ const styles = StyleSheet.create({
   label: { position: 'absolute', width: 90, fontSize: 10, fontWeight: '600', textAlign: 'center', textShadowRadius: 3, textShadowOffset: { width: 0, height: 0 } },
   dong: { position: 'absolute', width: 100, fontSize: 17, fontWeight: '800', textAlign: 'center', letterSpacing: 2, textShadowRadius: 4, textShadowOffset: { width: 0, height: 0 } },
   scale: { position: 'absolute', left: 12, gap: 1 },
+  hideCircle: { position: 'absolute', borderWidth: 2, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center' },
+  hideMark: { fontSize: 28, fontWeight: '900', opacity: 0.6 },
   credit: { position: 'absolute', left: 16, top: 104, fontSize: 9, opacity: 0.7 },
 });
