@@ -32,6 +32,26 @@ CAT = {
     '국수/칼국수': 'noodle', '냉면/밀면': 'noodle', '일식 면 요리': 'noodle',
     '베트남식 전문': 'asian', '기타 동남아식 전문': 'asian', '해산물 구이/찜': 'seafood', '횟집': 'seafood',
 }
+# 등록 상호를 간판처럼 보기 좋게: 지점 앞 띄어쓰기, 법인명 떼기, 몇 곳은 손으로
+FIX = {
+    '케이에프씨KFC공덕역 코리아': 'KFC 공덕역점',
+    '락희앤컴퍼니락희옥마포 본점': '락희옥 마포본점',
+    '에이치케이에프앤비양산도 공덕점': '양산도 공덕점',
+    '씨앤코컴퍼니서강대학교점카페아이엔지': '카페아이엔지 서강대학교점',
+    '가야한우갈비살서강대비앤케이컴퍼니서울지점 직영점': '가야한우갈비살 서강대점',
+    '미스터리브루잉컴퍼니': '미스터리 브루잉 컴퍼니',
+}
+LOC = r'(마포대흥역|대흥역|서강대학교|신촌서강대|마포서강대|서강신수|서강대|공덕경의선숲길|공덕역|공덕더샵|공덕 파크자이|공덕동|공덕|마포신수|마포염리초|마포|신수|염리|광흥창역|신촌|용강)'
+def clean(n):
+    if n in FIX:
+        return FIX[n]
+    n = re.sub(r'\(주\)|주식회사', '', n).strip()
+    # 'OO대흥역점' → 'OO 대흥역점' (이름 뒤에 지점이 붙은 경우만)
+    m = re.match(r'^(.+?[가-힣A-Za-z0-9&])' + LOC + r'(\S*점|\S*지점)$', n)
+    if m and len(m.group(1)) >= 2:
+        n = f'{m.group(1)} {m.group(2)}{m.group(3)}'
+    return n
+
 rows, seen = [], set()
 for x in items:
     if x['indsMclsNm'].strip() in ('주점', '구내식당·뷔페'):
@@ -42,7 +62,7 @@ for x in items:
     d = math.hypot((x['lat'] - C[0]) * 111000, (x['lon'] - C[1]) * 88000)
     if d > 750:
         continue
-    name = (x['bizesNm'] + (' ' + x['brchNm'] if x['brchNm'] else '')).strip().replace('"', '')
+    name = clean((x['bizesNm'] + (' ' + x['brchNm'] if x['brchNm'] else '')).strip().replace('"', ''))
     key = (name, round(x['lat'], 4), round(x['lon'], 4))
     if key in seen:
         continue
