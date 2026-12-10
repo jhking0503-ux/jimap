@@ -1,7 +1,7 @@
 import { kv } from './storage/kv';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState, useRef } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomNav, type Tab } from './components/BottomNav';
 import { FoodCard, FoodFilterBar, filterFoods, type FoodFilter } from './components/FoodLayer';
@@ -69,6 +69,27 @@ function Home() {
   const [food, setFood] = useState<Food | null>(null);
   const [editProfile, setEditProfile] = useState(false);
   const [arrived, setArrived] = useState<Place | null>(null);
+  // 하단 기록 카드 접기 (폰에 기억)
+  const [folded, setFoldedState] = useState(false);
+  useEffect(() => {
+    kv.getItem('sheet:folded').then((v) => v === '1' && setFoldedState(true)).catch(() => {});
+  }, []);
+  const setFolded = useCallback((f: boolean | ((x: boolean) => boolean)) => {
+    setFoldedState((prev) => {
+      const next = typeof f === 'function' ? f(prev) : f;
+      kv.setItem('sheet:folded', next ? '1' : '0').catch(() => {});
+      return next;
+    });
+  }, []);
+  const [sheetPan] = useState(() =>
+    PanResponder.create({
+      onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dy) > 8 && Math.abs(g.dy) > Math.abs(g.dx),
+      onPanResponderRelease: (_e, g) => {
+        if (g.dy > 20) setFolded(true);
+        else if (g.dy < -20) setFolded(false);
+      },
+    }),
+  );
 
   const { fullness, bonus } = useHunger(steps.steps);
   const live = useHere();
@@ -208,7 +229,9 @@ function Home() {
                 </Pressable>
               ) : (
                 <Draggable storageKey="nyangban:pos">
+                {(anchor) => (
                 <Nyangban
+                  anchor={anchor}
                   mood={arrived ? 'praise' : talk.mood}
                   line={talk.line}
                   lineId={talk.id}
@@ -219,11 +242,31 @@ function Home() {
                   fullness={fullness}
                   badge={pet ? badgeOf(pet) : undefined}
                 />
+                )}
                 </Draggable>
               )}
             </View>
-            <View style={[styles.sheet, { backgroundColor: t.card, borderColor: t.border }]}>
-              <View style={[styles.handle, { backgroundColor: t.border }]} />
+            <View style={[styles.sheet, { backgroundColor: t.card, borderColor: t.border }, folded && styles.sheetFolded]}>
+              {/* 손잡이: 누르거나 아래로 쓸면 접고, 위로 쓸면 편다 */}
+              <View {...sheetPan.panHandlers} hitSlop={{ top: 10, bottom: 6 }}>
+                <Pressable onPress={() => setFolded((f) => !f)} accessibilityRole="button" accessibilityLabel={folded ? '기록 카드 펴기' : '기록 카드 접기'} style={styles.handleHit}>
+                  <View style={[styles.handle, { backgroundColor: t.border }]} />
+                </Pressable>
+              </View>
+              {folded ? (
+                <View style={styles.foldedRow}>
+                  <Text style={{ color: t.limeText, fontWeight: '800', fontSize: 16 }}>{steps.steps.toLocaleString()}보</Text>
+                  <Text style={{ color: t.sub, fontSize: 13, flex: 1 }}>{km}km</Text>
+                  <Pressable
+                    style={[styles.button, styles.buttonSmall, { backgroundColor: walk.tracking ? t.bg : t.lime, borderColor: t.border }]}
+                    onPress={walk.tracking ? walk.stop : walk.start}
+                    accessibilityRole="button"
+                  >
+                    <Text style={[styles.buttonText, { fontSize: 13, color: walk.tracking ? t.text : t.onLime }]}>{walk.tracking ? '산책 끝' : '나가볼까?'}</Text>
+                  </Pressable>
+                </View>
+              ) : (
+              <>
               <View style={styles.stats}>
                 <Stat value={`${steps.steps.toLocaleString()}보`} label="오늘 걸음" color={t.limeText} big active={detail === 'steps'} onPress={() => toggle('steps')} />
                 <Stat value={`${km}km`} label="걸은 길" color={t.text} active={detail === 'path'} onPress={() => toggle('path')} />
@@ -261,6 +304,8 @@ function Home() {
                   </Pressable>
                 )}
               </View>
+              </>
+              )}
             </View>
           </>
         )}
@@ -323,6 +368,10 @@ const styles = StyleSheet.create({
   character: { alignItems: 'flex-end', paddingRight: 14, marginBottom: 8 },
   sheet: { marginHorizontal: 10, marginBottom: 10, borderRadius: 22, borderWidth: 1, padding: 16, paddingTop: 12, gap: 12 },
   handle: { width: 40, height: 5, borderRadius: 99, alignSelf: 'center' },
+  handleHit: { paddingVertical: 4, alignSelf: 'stretch', alignItems: 'center' },
+  sheetFolded: { paddingVertical: 8, gap: 6 },
+  foldedRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  buttonSmall: { paddingVertical: 8, paddingHorizontal: 16 },
   stats: { flexDirection: 'row', gap: 8 },
   stat: { flex: 1, gap: 2, borderRadius: 12, padding: 6, minHeight: 44 },
   statValue: { fontWeight: '800' },
