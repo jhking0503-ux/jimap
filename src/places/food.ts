@@ -312,7 +312,7 @@ export const FOODS: Food[] = RAW.map(([id, name, cat, latitude, longitude, dong]
 /** 제철 데이터의 업종 키 → 우리 업종 */
 const SHOP_TYPE: Record<string, FoodCat[]> = {
   korean: ['korean'], seafood: ['seafood'], bunsik: ['bunsik'], noodle: ['noodle'], soup: ['soup'],
-  bakery: ['bakery'], cafe: ['cafe'],
+  bakery: ['bakery'], cafe: ['cafe'], chinese: ['chinese'], japanese: ['japanese'],
 };
 
 export function nearestOf(cats: FoodCat[], from: LatLng, maxM = 800): (Food & { m: number }) | null {

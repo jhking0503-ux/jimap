@@ -17,6 +17,8 @@ import type { Weather } from '../weather/weather';
 
 const hm = (d: Date) => d.toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' });
 
+const KIND_NAME = { 수: '수산물', 채: '채소', 과: '과일', 곡: '곡물·기타' } as const;
+
 /** 소문 탭: 오늘 퀘스트, 동네 날씨·옷차림·제철, 지난 7일, 감다살 소문, 생물 목격 */
 export function RumorTab({ game, weather, week, tracking, steps, here, onPickFood }: { game: Game; weather: Weather | null; week: DaySteps[]; tracking: boolean; steps: number; here?: LatLng | null; onPickFood?: (f: Food) => void }) {
   const [reroll, setReroll] = useState(0);
@@ -80,9 +82,18 @@ export function RumorTab({ game, weather, week, tracking, steps, here, onPickFoo
       )}
 
       <Section title="이달의 제철" right={<Text style={{ color: t.sub, fontSize: 12 }}>{new Date().getMonth() + 1}월</Text>}>
-        {foods.map((f) => (
-          <Line key={f.ingredient} left={f.ingredient} right={f.menus.join(', ')} />
-        ))}
+        {(['수', '채', '과', '곡'] as const).map((k) => {
+          const list = foods.filter((f) => (f.kind ?? '채') === k);
+          if (!list.length) return null;
+          return (
+            <View key={k} style={{ gap: 2 }}>
+              <Text style={{ color: t.limeText, fontSize: 12, fontWeight: '700' }}>{KIND_NAME[k]}</Text>
+              {list.map((f) => (
+                <Line key={f.ingredient} left={f.ingredient} right={f.menus.join(', ')} />
+              ))}
+            </View>
+          );
+        })}
         <Line left="제철 반찬" right={banchanOf().join(', ')} />
       </Section>
 
