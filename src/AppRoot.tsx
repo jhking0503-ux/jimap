@@ -1,6 +1,6 @@
 import { kv } from './storage/kv';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useEffect, useState, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import { PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomNav, type Tab } from './components/BottomNav';
@@ -31,6 +31,8 @@ import { judge, walkMeters } from './transit/runOrNot';
 import { useTheme } from './theme';
 import { localDateKey } from './utils/date';
 import { pathLengthMeters } from './utils/geo';
+
+const NO_FOODS: Food[] = [];
 
 export default function App() {
   return (
@@ -156,7 +158,8 @@ function Home() {
   const goodQuest = game.quests[0];
   const questLeft = game.quests.length - game.done.length;
   const toggle = (d: 'steps' | 'path') => setDetail((cur) => (cur === d ? null : d));
-  const foods = tab === '지도' ? filterFoods(foodFilter) : [];
+  const foods = useMemo(() => (tab === '지도' ? filterFoods(foodFilter) : NO_FOODS), [tab, foodFilter]);
+  const closeFood = useCallback(() => setFood(null), []);
 
   return (
     <View style={[styles.container, { backgroundColor: t.bg }]}>
@@ -168,7 +171,7 @@ function Home() {
         foods={foods}
         selectedFood={food?.id}
         onPickFood={setFood}
-        onTapEmpty={() => setFood(null)}
+        onTapEmpty={closeFood}
       />
 
       {tab === '지도' && (

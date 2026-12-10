@@ -1,5 +1,5 @@
 import { kv } from '../storage/kv';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PLACES, type Place } from '../places/daeheung';
 import { localDateKey } from '../utils/date';
 import { distanceMeters, type LatLng } from '../utils/geo';
@@ -38,7 +38,7 @@ export function useCheckIns(position: LatLng | null, onCheckIn: (p: Place) => vo
     if (position) tryCheckIn(position);
   }, [position, tryCheckIn]);
 
-  const visitedEver = new Set(Object.keys(visits));
-  const visitedToday = new Set(Object.entries(visits).filter(([, d]) => d === localDateKey()).map(([id]) => id));
+  const visitedEver = useMemo(() => new Set(Object.keys(visits)), [visits]);
+  const visitedToday = useMemo(() => new Set(Object.entries(visits).filter(([, d]) => d === localDateKey()).map(([id]) => id)), [visits]);
   return { visitedEver, visitedToday, visits };
 }

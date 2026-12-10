@@ -128,6 +128,11 @@ export function useGame(opts: { steps: number; tracking: boolean; position: LatL
     shout(r.text);
   };
 
+  // 파밍 포인트: 시간대(시)와 주운 목록이 바뀔 때만 다시 계산 (지도 다시 그리기 줄이기)
+  const hourKey = new Date().getHours();
+  const farmed = pet?.farmed;
+  const farm = useMemo(() => farmPoints().filter((f) => !farmed?.includes(f.id)), [farmed, hourKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
   return {
     /** 안 되는 이유 등 냥반이 말풍선으로 한마디 */
     shout,
@@ -137,7 +142,7 @@ export function useGame(opts: { steps: number; tracking: boolean; position: LatL
     quests,
     done,
     sunsetOn,
-    farm: farmPoints().filter((f) => !pet?.farmed.includes(f.id)),
+    farm,
     setSunset: (on: boolean) => {
       setSunsetOn(on);
       kv.setItem('setting:sunset', on ? 'on' : 'off').catch(() => {});

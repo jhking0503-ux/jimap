@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { PanResponder, Pressable, StyleSheet, Text, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Animated, PanResponder, Pressable, StyleSheet, Text, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
 import { Image } from 'react-native';
 import Svg, { G, Path } from 'react-native-svg';
 import { NYANGBAN_FACES } from '../character/faces';
@@ -67,7 +67,7 @@ type Props = {
   onTapEmpty?: () => void;
 };
 
-export function TodayMap({ segments, here, visited, farm = [], foods = [], selectedFood, onPickFood, onTapEmpty }: Props) {
+export const TodayMap = memo(function TodayMap({ segments, here, visited, farm = [], foods = [], selectedFood, onPickFood, onTapEmpty }: Props) {
   const t = useTheme();
   const [size, setSize] = useState({ w: 0, h: 0 });
   const onLayout = (e: LayoutChangeEvent) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height });
@@ -75,14 +75,23 @@ export function TodayMap({ segments, here, visited, farm = [], foods = [], selec
   const [zoom, setZoom] = useState(16);
   // null이면 내 위치를 따라감. 드래그하면 그 자리에 멈춘다
   const [pinned, setPinned] = useState<LatLng | null>(null);
-  const [drag, setDrag] = useState({ dx: 0, dy: 0, scale: 1 });
+  // 끄는 중·집는 중에는 다시 그리지 않고 통째로 옮기기만 한다 (가볍게). 손을 떼면 한 번만 다시 그림
+  const [anim] = useState(() => ({ pan: new Animated.ValueXY({ x: 0, y: 0 }), scale: new Animated.Value(1) }));
+  const resetAnim = useRef(false);
 
   const follow = here ?? segments.flat().at(-1) ?? DAEHEUNG_CENTER;
   const center = pinned ?? follow;
   const c = project(center, zoom);
   // 화면 가운데보다 약간 위에 중심 (아래는 기록 카드가 덮음)
-  const originX = c.x - size.w / 2 - drag.dx;
-  const originY = c.y - size.h * 0.4 - drag.dy;
+  const originX = c.x - size.w / 2;
+  const originY = c.y - size.h * 0.4;
+  // 새 중심으로 다시 그린 직후에 임시 이동을 0으로 (깜빡임 없이)
+  useLayoutEffect(() => {
+    if (!resetAnim.current) return;
+    resetAnim.current = false;
+    anim.pan.setValue({ x: 0, y: 0 });
+    anim.scale.setValue(1);
+  });
   const toScreen = (p: LatLng) => {
     const w = project(p, zoom);
     return { x: w.x - originX, y: w.y - originY };
@@ -115,16 +124,18 @@ export function TodayMap({ segments, here, visited, farm = [], foods = [], selec
           if (!gesture.current.pinching || !gesture.current.startDist) gesture.current = { startDist: d, pinching: true, scale: 1 };
           else {
             gesture.current.scale = d / gesture.current.startDist;
-            setDrag({ dx: 0, dy: 0, scale: gesture.current.scale });
+            anim.scale.setValue(gesture.current.scale);
           }
         } else if (!gesture.current.pinching) {
-          setDrag({ dx: g.dx, dy: g.dy, scale: 1 });
+          anim.pan.setValue({ x: g.dx, y: g.dy });
         }
       },
       onPanResponderRelease: (_e, g) => {
         const { center: ctr, zoom: z } = live.current;
         if (gesture.current.pinching) {
-          setZoom(clampZoom(Math.round(z + Math.log2(gesture.current.scale || 1))));
+          const nz = clampZoom(Math.round(z + Math.log2(gesture.current.scale || 1)));
+          if (nz === z) anim.scale.setValue(1);
+          setZoom(nz);
         } else if (Math.abs(g.dx) + Math.abs(g.dy) < 6) {
           // 탭: 0.3초 안에 근처를 한 번 더 누르면 누른 자리를 기준으로 한 단계 확대
           const now = Date.now();
@@ -147,11 +158,15 @@ export function TodayMap({ segments, here, visited, farm = [], foods = [], selec
           const w = project(ctr, z);
           setPinned(unproject(w.x - g.dx, w.y - g.dy, z));
         }
-        setDrag({ dx: 0, dy: 0, scale: 1 });
+        resetAnim.current = true;
+        if (Math.abs(g.dx) + Math.abs(g.dy) < 6 && !gesture.current.pinching) {
+          anim.pan.setValue({ x: 0, y: 0 });
+        }
         gesture.current = { startDist: 0, pinching: false, scale: 1 };
       },
       onPanResponderTerminate: () => {
-        setDrag({ dx: 0, dy: 0, scale: 1 });
+        anim.pan.setValue({ x: 0, y: 0 });
+        anim.scale.setValue(1);
         gesture.current = { startDist: 0, pinching: false, scale: 1 };
       },
     }),
@@ -162,6 +177,26 @@ export function TodayMap({ segments, here, visited, farm = [], foods = [], selec
   // 그림 지도 위치: 모양 좌표(z16 기준) → 지금 확대 단계의 화면 좌표
   const k = 2 ** (zoom - 16);
   const shapeTransform = `translate(${CENTER16.x * k - originX} ${CENTER16.y * k - originY}) scale(${SHAPE_UNIT * k})`;
+
+  // 동네 그림(길·건물)은 위치·확대·테마가 바뀔 때만 다시 만든다
+  const svgLayer = useMemo(
+    () => (
+      <Svg style={StyleSheet.absoluteFill} pointerEvents="none">
+        <G transform={shapeTransform}>
+          <Path d={SHAPES.green} fill={pal.green} />
+          <Path d={SHAPES.school} fill={pal.school} />
+          <Path d={SHAPES.green} fill="none" stroke={pal.greenEdge} strokeWidth={1} />
+          <Path d={SHAPES.building} fill={pal.building} stroke={pal.buildingEdge} strokeWidth={0.9} strokeLinejoin="miter" />
+          {pal.casing && <Path d={SHAPES.major} stroke={pal.majorCasing} strokeWidth={WIDTH.major + 4} strokeLinecap="round" strokeLinejoin="round" fill="none" />}
+          {pal.casing && <Path d={SHAPES.minor} stroke={pal.casing} strokeWidth={WIDTH.minor + 2.5} strokeLinecap="round" strokeLinejoin="round" fill="none" />}
+          <Path d={SHAPES.foot} stroke={pal.foot} strokeWidth={WIDTH.foot} strokeDasharray="0.1 6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+          <Path d={SHAPES.minor} stroke={pal.minor} strokeWidth={WIDTH.minor} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+          <Path d={SHAPES.major} stroke={pal.major} strokeWidth={WIDTH.major} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        </G>
+      </Svg>
+    ),
+    [shapeTransform, pal],
+  );
 
   const lines = segments.flatMap((seg, si) =>
     seg.slice(1).map((p, i) => {
@@ -176,20 +211,8 @@ export function TodayMap({ segments, here, visited, farm = [], foods = [], selec
 
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: dark ? PALETTE.dark.land : PALETTE.light.land }]} onLayout={onLayout}>
-      <View style={[StyleSheet.absoluteFill, { transform: [{ scale: drag.scale }] }]} {...pan.panHandlers}>
-      <Svg style={StyleSheet.absoluteFill} pointerEvents="none">
-        <G transform={shapeTransform}>
-          <Path d={SHAPES.green} fill={pal.green} />
-          <Path d={SHAPES.school} fill={pal.school} />
-          <Path d={SHAPES.green} fill="none" stroke={pal.greenEdge} strokeWidth={1} />
-          <Path d={SHAPES.building} fill={pal.building} stroke={pal.buildingEdge} strokeWidth={0.9} strokeLinejoin="miter" />
-          {pal.casing && <Path d={SHAPES.major} stroke={pal.majorCasing} strokeWidth={WIDTH.major + 4} strokeLinecap="round" strokeLinejoin="round" fill="none" />}
-          {pal.casing && <Path d={SHAPES.minor} stroke={pal.casing} strokeWidth={WIDTH.minor + 2.5} strokeLinecap="round" strokeLinejoin="round" fill="none" />}
-          <Path d={SHAPES.foot} stroke={pal.foot} strokeWidth={WIDTH.foot} strokeDasharray="0.1 6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-          <Path d={SHAPES.minor} stroke={pal.minor} strokeWidth={WIDTH.minor} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-          <Path d={SHAPES.major} stroke={pal.major} strokeWidth={WIDTH.major} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-        </G>
-      </Svg>
+      <Animated.View style={[StyleSheet.absoluteFill, { transform: [{ translateX: anim.pan.x }, { translateY: anim.pan.y }, { scale: anim.scale }] }]} {...pan.panHandlers}>
+      {svgLayer}
       {zoom <= 16 &&
         DONG_LABELS.map((d) => {
           const p = toScreen(d);
@@ -265,7 +288,7 @@ export function TodayMap({ segments, here, visited, farm = [], foods = [], selec
           <Image source={{ uri: NYANGBAN_FACES.base }} style={{ width: 26, height: 26 }} />
         </View>
       )}
-      </View>
+      </Animated.View>
       <Text pointerEvents="none" style={[styles.credit, { color: t.sub }]}>© OpenStreetMap contributors</Text>
       <ScaleBar zoom={zoom} lat={center.latitude} color={t.sub} top={size.h * 0.3 - 30} />
       <View style={[styles.controls, { top: size.h * 0.3 }]}>
@@ -275,7 +298,7 @@ export function TodayMap({ segments, here, visited, farm = [], foods = [], selec
       </View>
     </View>
   );
-}
+});
 
 /** 축척: 60~120px 사이에 들어가는 50·100·200·500m 막대 */
 function ScaleBar({ zoom, lat, color, top }: { zoom: number; lat: number; color: string; top: number }) {
