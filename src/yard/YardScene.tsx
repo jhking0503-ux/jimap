@@ -2,13 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ART_RATIO, YARD_ART } from './yardArt';
 import { ItemArt } from './ItemArt';
+import { STAND, STAND_RATIO } from './standArt';
 
 /**
  * 냥반 마당: 방·마당 그림 위를 작은 냥반이 돌아다닌다. 소품을 누르면 기능으로 이어진다.
  * 좌표는 원본 그림 픽셀(1013×1165) 기준. 화면 폭에 맞춰 k배.
  */
 const ART_W = 1013;
-const CAT_W = 170; // 원본 기준 냥반 폭 (그림 속 냥반 크기와 같게)
+const CAT_W = 210; // 원본 기준 몸판 캔버스 폭 (몸은 그 2/3쯤)
 
 export type Expr = 'mwonya' | 'hungry' | 'sleepy' | 'sulky' | 'secret_happy' | 'angry';
 export type Spot = { id: string; x: number; y: number };
@@ -54,14 +55,13 @@ type Props = {
   onNote: () => void;
   note?: string | null;
   /** 낀 꾸미기 (슬롯 → 아이템 id). 머리(갓)는 그림에 이미 있음 */
-  equipped?: Partial<Record<'head' | 'neck' | 'hand' | 'back', string>>;
+  equipped?: Partial<Record<'head' | 'neck' | 'body' | 'hand' | 'back', string>>;
 };
 
-/** 꾸미기 겹쳐 그릴 자리 (그림 상자 비율: 가운데 x, y, 크기) */
-const WEAR = {
-  front: { neck: [0.5, 0.8, 0.3], hand: [0.2, 0.86, 0.32], back: [0.9, 0.7, 0.34] },
-  side: { neck: [0.44, 0.72, 0.3], hand: [0.3, 0.92, 0.28], back: [0.74, 0.6, 0.34] },
-} as const;
+/** 그림이 아직 없는 꾸미기를 겹쳐 그릴 자리 (몸판 캔버스 비율: 가운데 x, y, 크기) */
+const WEAR = { neck: [0.53, 0.6, 0.18], hand: [0.3, 0.74, 0.2], back: [0.8, 0.6, 0.22] } as const;
+/** 몸판 그림이 있는 꾸미기 */
+const LAYERED = new Set(['gat', 'scarf', 'vest', 'fan']);
 
 export function YardScene({ width, away, expr, line, lineId, onPet, onProp, onNote, note, equipped = {} }: Props) {
   const k = width / ART_W;
@@ -139,17 +139,16 @@ export function YardScene({ width, away, expr, line, lineId, onPet, onProp, onNo
     onPet();
   };
 
-  const face: keyof typeof YARD_ART = pose.walking ? 'side' : (pose.react ?? expr);
-  const ratio = ART_RATIO[face];
-  const imgW = pose.walking ? catW * 0.85 : catW;
-  const imgH = imgW / ratio;
+  const face: Expr = pose.react ?? expr;
+  const imgW = catW;
+  const imgH = imgW / STAND_RATIO;
   // 발 위치 → 그림 왼쪽 위
   const left = Animated.subtract(Animated.multiply(pos.x, k), imgW / 2);
-  const top = Animated.subtract(Animated.multiply(pos.y, k), imgH * 0.95);
-
-  const spots = pose.walking ? WEAR.side : WEAR.front;
+  const top = Animated.subtract(Animated.multiply(pos.y, k), imgH * 0.97);
+  const layer = (uri: string, key: string) => <Image key={key} source={{ uri }} style={[StyleSheet.absoluteFill, { width: imgW, height: imgH }]} />;
   const wear = (slot: 'neck' | 'hand' | 'back', id: string) => {
-    const [fx, fy, fs] = spots[slot];
+    if (LAYERED.has(id)) return null;
+    const [fx, fy, fs] = WEAR[slot];
     const sz = imgW * fs;
     return (
       <View key={slot} pointerEvents="none" style={{ position: 'absolute', left: imgW * fx - sz / 2, top: imgH * fy - sz / 2 }}>
@@ -177,11 +176,16 @@ export function YardScene({ width, away, expr, line, lineId, onPet, onProp, onNo
         </Pressable>
       ) : (
         <Animated.View style={[styles.cat, { width: imgW, height: imgH, transform: [{ translateX: left }, { translateY: Animated.add(top, bob) }] }]}>
-          <Pressable onPress={pet} accessibilityLabel="냥반 쓰다듬기" style={[StyleSheet.absoluteFill, { transform: [{ scaleX: pose.walking && pose.right ? -1 : 1 }] }]}>
+          <Pressable onPress={pet} accessibilityLabel="냥반 쓰다듬기" style={StyleSheet.absoluteFill}>
             {equipped.back ? wear('back', equipped.back) : null}
-            <Image source={{ uri: YARD_ART[face] }} style={{ width: imgW, height: imgH }} />
+            {layer(STAND[face], 'body')}
+            {equipped.body === 'vest' ? layer(STAND.vest, 'vest') : null}
+            {equipped.neck === 'scarf' ? layer(STAND.scarf, 'scarf') : null}
             {equipped.neck ? wear('neck', equipped.neck) : null}
+            {equipped.head === 'gat' ? layer(STAND.ribbon, 'ribbon') : null}
+            {equipped.hand === 'fan' ? layer(STAND.fan, 'fan') : null}
             {equipped.hand ? wear('hand', equipped.hand) : null}
+            {equipped.head === 'gat' ? layer(STAND.gat, 'gat') : null}
           </Pressable>
           {bubble ? (
             <View pointerEvents="none" style={[styles.bubble, { bottom: imgH + 2 }]}>

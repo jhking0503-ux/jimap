@@ -43,14 +43,15 @@ export const STAGES: Stage[] = [
 export const stageOf = (level: number) => [...STAGES].reverse().find((s) => level >= s.from)!;
 
 // ---------- 꾸미기 (슬롯은 나중에 옷장으로 확장) ----------
-export type Slot = 'head' | 'neck' | 'hand' | 'back';
-export const SLOT_NAMES: Record<Slot, string> = { head: '머리', neck: '목', hand: '손', back: '등' };
+export type Slot = 'head' | 'neck' | 'body' | 'hand' | 'back';
+export const SLOT_NAMES: Record<Slot, string> = { head: '머리', neck: '목', body: '몸', hand: '손', back: '등' };
 export type Item = { id: string; slot: Slot; name: string; emoji: string; story: string; level?: number; craft?: Partial<Record<Mat, number>> };
 export const ITEMS: Item[] = [
   { id: 'gat', slot: 'head', name: '큰 갓', emoji: '🎩', level: 1, story: '처음부터 쓴 것. 몰락해도 갓은 크다.' },
   { id: 'fan', slot: 'hand', name: '합죽선', emoji: '🪭', level: 3, story: '더울 때 부치고, 잔소리할 때 접는다.' },
   { id: 'bell', slot: 'neck', name: '병뚜껑 방울', emoji: '🔔', craft: { 병뚜껑: 4 }, story: '주운 병뚜껑으로 만들었다. 소리는 싸구려다.' },
-  { id: 'scarf', slot: 'neck', name: '전단지 목도리', emoji: '🧣', craft: { 전단지: 3, 폐지: 2 }, story: '동네 전단지로 짰다. 느좋 할매 솜씨.' },
+  { id: 'scarf', slot: 'neck', name: '파란 목도리', emoji: '🧣', craft: { 전단지: 3, 폐지: 2 }, story: '전단지 팔아 산 털실. 느좋 할매 솜씨.' },
+  { id: 'vest', slot: 'body', name: '꽃무늬 조끼', emoji: '🌼', level: 1, story: '할매가 떠 준 조끼. 꽃무늬는 내 취향 아님.' },
   { id: 'glasses', slot: 'hand', name: '돋보기', emoji: '🔍', level: 12, story: '가게 원산지 볼 때 쓴다. 감다살한테 빌린 거.' },
   { id: 'lantern', slot: 'back', name: '청사초롱', emoji: '🏮', level: 20, story: '밤산책용. 큰길만 비춘다.' },
   { id: 'kerchief', slot: 'neck', name: '가출 손수건', emoji: '🧺', story: '가출 때 찾아와 준 날 받음. 주웠다고 우긴다.' },
@@ -303,7 +304,10 @@ export function craftItem(p: PetState, id: string): { p: PetState; text: string 
   return { p: { ...p, mats: spend(p, it.craft), owned: [...p.owned, id] }, text: `${it.name} 만들었다. …나쁘지 않군.` };
 }
 
-export const hasItem = (p: PetState, it: Item) => (it.level ? levelOf(p.xp).level >= it.level : p.owned.includes(it.id));
+export const hasItem = (p: PetState, it: Item) => p.owned.includes(it.id) || (!!it.level && levelOf(p.xp).level >= it.level);
+
+/** 개발용: 옷장 전부 열기 */
+export const unlockAll = (p: PetState): PetState => ({ ...p, owned: [...new Set([...p.owned, ...ITEMS.map((i) => i.id)])] });
 
 /** 꾸미기 끼고 빼기 */
 export function toggleEquip(p: PetState, id: string): PetState {

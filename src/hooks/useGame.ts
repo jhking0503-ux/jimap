@@ -171,6 +171,13 @@ export function useGame(opts: { steps: number; tracking: boolean; position: LatL
       update(r.p);
       shout(r.text);
     },
+    /** 개발용: 옷장 전부 열기 */
+    unlockAll: () => {
+      const p = petRef.current;
+      if (!p) return;
+      update(P.unlockAll(p));
+      shout('다 줬다. 아껴 입어라.');
+    },
     /** 개발용: 지금 가출시키기 */
     runAwayNow: () => {
       const p = petRef.current;

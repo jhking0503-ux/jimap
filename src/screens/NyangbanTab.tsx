@@ -150,7 +150,7 @@ function YardTab({ game, fullness, line, lineId, weather, onEditProfile, onTab, 
       </Section>
 
       <View onLayout={(e: LayoutChangeEvent) => (marks.current.dress = e.nativeEvent.layout.y)} />
-      <Section title="꾸미기" right={<Text style={{ color: t.sub, fontSize: 12 }}>머리·목·손·등</Text>}>
+      <Section title="꾸미기" right={<Text style={{ color: t.sub, fontSize: 12 }}>머리·목·몸·손·등</Text>}>
         {P.ITEMS.map((it) => {
           const has = P.hasItem(p, it);
           const on = p.equipped[it.slot] === it.id;
@@ -173,7 +173,7 @@ function YardTab({ game, fullness, line, lineId, weather, onEditProfile, onTab, 
             </View>
           );
         })}
-        <Text style={{ color: t.sub, fontSize: 12 }}>옷 입히기 슬롯은 다음에 늘림.</Text>
+        <Btn label="(개발용) 옷장 전부 열기" onPress={game.unlockAll} />
       </Section>
 
       <View onLayout={(e: LayoutChangeEvent) => (marks.current.dex = e.nativeEvent.layout.y)} />
