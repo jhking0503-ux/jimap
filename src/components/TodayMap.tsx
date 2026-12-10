@@ -7,6 +7,7 @@ import { SHAPES, SHAPE_UNIT } from '../map/daeheungShapes';
 import { CAT_ICON, type Food } from '../places/food';
 import type { WalkPoint } from '../storage/walkStore';
 import { PLACES } from '../places/daeheung';
+import { DONG_LABELS, LABELS } from '../map/labels';
 import { DAEHEUNG_CENTER, type LatLng } from '../utils/geo';
 import { useTheme } from '../theme';
 
@@ -21,13 +22,16 @@ const MIN_ZOOM = 14;
 const MAX_ZOOM = 18;
 const TILE = 256;
 
-/** 지도 색. 길 폭은 실제 미터 기준이라 확대하면 같이 굵어진다 (단위: SHAPE_UNIT) */
-// 귀여운 동네판이지만 또렷하게: 건물·공원은 얇은 진한 윤곽선, 길은 테두리(casing)로 가장자리를 세운다
+/**
+ * 지도 색. 읽기 쉬운 길찾기 지도 원칙: 바탕은 연하게, 길은 흰 선 + 회색 테두리, 큰길은 굵고 테두리 진하게,
+ * 건물은 바탕보다 살짝 진한 면 + 은은한 윤곽, 공원 초록·학교 하늘색. 다크는 같은 구조를 밤색으로.
+ * 길 폭은 실제 미터 기준이라 확대하면 같이 굵어진다 (단위: SHAPE_UNIT)
+ */
 const PALETTE = {
-  dark: { land: '#141A29', building: '#232B45', buildingEdge: '#3B4772', green: '#244B39', greenEdge: '#3A7A5C', school: '#2F2950', casing: '#0A0D15', major: '#A9B5D6', minor: '#77839F', foot: '#8C9BC4' },
-  light: { land: '#EDEAE0', building: '#D3CCB6', buildingEdge: '#A39A7E', green: '#C3E5AB', greenEdge: '#86BD72', school: '#E3D5F0', casing: '#9F987F', major: '#FFFFFF', minor: '#FFFFFF', foot: '#93A06F' },
+  dark: { land: '#141A29', building: '#1F2741', buildingEdge: '#2E3A5E', green: '#1E4031', greenEdge: '#2C5E47', school: '#1D2B49', casing: '#0A0D15', majorCasing: '#05070C', major: '#B9C4E2', minor: '#7D89A8', foot: '#8C9BC4', label: '#D5DBEA', halo: '#141A29', dong: '#8B95B0' },
+  light: { land: '#F1EFEA', building: '#E5E1D8', buildingEdge: '#CFC9BC', green: '#CFE8C0', greenEdge: '#A9D394', school: '#DDE8F4', casing: '#D3CEC4', majorCasing: '#D9BF7A', major: '#FCEFC7', minor: '#FFFFFF', foot: '#A3AE86', label: '#4A4F5C', halo: '#F1EFEA', dong: '#7C8190' },
 };
-const WIDTH = { major: 15, minor: 8, foot: 2.2 };
+const WIDTH = { major: 16, minor: 8, foot: 2.2 };
 const CENTER16 = project(DAEHEUNG_CENTER, 16);
 
 function project({ latitude, longitude }: LatLng, zoom: number) {
@@ -59,9 +63,11 @@ type Props = {
   foods?: Food[];
   selectedFood?: string | null;
   onPickFood?: (f: Food) => void;
+  /** 지도 빈 곳을 한 번 톡 (가게 카드 닫기 등) */
+  onTapEmpty?: () => void;
 };
 
-export function TodayMap({ segments, here, visited, farm = [], foods = [], selectedFood, onPickFood }: Props) {
+export function TodayMap({ segments, here, visited, farm = [], foods = [], selectedFood, onPickFood, onTapEmpty }: Props) {
   const t = useTheme();
   const [size, setSize] = useState({ w: 0, h: 0 });
   const onLayout = (e: LayoutChangeEvent) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height });
@@ -88,6 +94,10 @@ export function TodayMap({ segments, here, visited, farm = [], foods = [], selec
     live.current = { center, zoom, originX, originY };
   });
   const lastTap = useRef({ at: 0, x: 0, y: 0 });
+  const tapEmpty = useRef(onTapEmpty);
+  useEffect(() => {
+    tapEmpty.current = onTapEmpty;
+  });
   const gesture = useRef({ startDist: 0, pinching: false, scale: 1 });
   // 제스처 핸들러는 터치 때만 ref를 읽는다 (렌더 중에는 안 읽음)
   // eslint-disable-next-line react-hooks/refs
@@ -131,6 +141,7 @@ export function TodayMap({ segments, here, visited, farm = [], foods = [], selec
             lastTap.current = { at: 0, x: 0, y: 0 };
           } else {
             lastTap.current = { at: now, x: pageX, y: pageY };
+            tapEmpty.current?.();
           }
         } else {
           const w = project(ctr, z);
@@ -170,15 +181,36 @@ export function TodayMap({ segments, here, visited, farm = [], foods = [], selec
         <G transform={shapeTransform}>
           <Path d={SHAPES.green} fill={pal.green} />
           <Path d={SHAPES.school} fill={pal.school} />
-          <Path d={SHAPES.green} fill="none" stroke={pal.greenEdge} strokeWidth={1.2} />
-          <Path d={SHAPES.building} fill={pal.building} stroke={pal.buildingEdge} strokeWidth={1.2} strokeLinejoin="miter" />
-          {pal.casing && <Path d={SHAPES.major} stroke={pal.casing} strokeWidth={WIDTH.major + 3} strokeLinecap="round" strokeLinejoin="round" fill="none" />}
+          <Path d={SHAPES.green} fill="none" stroke={pal.greenEdge} strokeWidth={1} />
+          <Path d={SHAPES.building} fill={pal.building} stroke={pal.buildingEdge} strokeWidth={0.9} strokeLinejoin="miter" />
+          {pal.casing && <Path d={SHAPES.major} stroke={pal.majorCasing} strokeWidth={WIDTH.major + 4} strokeLinecap="round" strokeLinejoin="round" fill="none" />}
           {pal.casing && <Path d={SHAPES.minor} stroke={pal.casing} strokeWidth={WIDTH.minor + 2.5} strokeLinecap="round" strokeLinejoin="round" fill="none" />}
           <Path d={SHAPES.foot} stroke={pal.foot} strokeWidth={WIDTH.foot} strokeDasharray="0.1 6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
           <Path d={SHAPES.minor} stroke={pal.minor} strokeWidth={WIDTH.minor} strokeLinecap="round" strokeLinejoin="round" fill="none" />
           <Path d={SHAPES.major} stroke={pal.major} strokeWidth={WIDTH.major} strokeLinecap="round" strokeLinejoin="round" fill="none" />
         </G>
       </Svg>
+      {zoom <= 16 &&
+        DONG_LABELS.map((d) => {
+          const p = toScreen(d);
+          if (p.x < -60 || p.y < -20 || p.x > size.w + 60 || p.y > size.h + 20) return null;
+          return (
+            <Text key={d.name} pointerEvents="none" style={[styles.dong, { left: p.x - 50, top: p.y - 12, color: pal.dong, textShadowColor: pal.halo }]}>
+              {d.name}
+            </Text>
+          );
+        })}
+      {LABELS.map((l) => {
+        if (l.tier > zoom - 14) return null; // z15: tier1, z16: tier2까지, z17+: 전부
+        const p = toScreen(l);
+        if (p.x < -60 || p.y < -20 || p.x > size.w + 60 || p.y > size.h + 20) return null;
+        const color = l.kind === 'school' ? (dark ? '#8DB4E8' : '#3F6FB0') : l.kind === 'park' ? (dark ? '#7CC59A' : '#3E8A5A') : pal.label;
+        return (
+          <Text key={l.name} pointerEvents="none" numberOfLines={2} style={[styles.label, { left: p.x - 45, top: p.y - 8, color, textShadowColor: pal.halo }]}>
+            {l.name}
+          </Text>
+        );
+      })}
       {lines.map((l) => (
         <View
           key={l.key}
@@ -201,6 +233,8 @@ export function TodayMap({ segments, here, visited, farm = [], foods = [], selec
         if (s.x < -10 || s.y < -10 || s.x > size.w + 10 || s.y > size.h + 10) return null;
         const on = f.id === selectedFood;
         const cert = !!f.certs?.length;
+        // 멀리 볼 땐(z15 이하) 고른 집·인증 집만 (700곳이 다 뜨면 무겁고 안 보인다)
+        if (zoom < 16 && !on && !cert) return null;
         // 먹을 곳: 가까이 보면 업종 그림 딱지, 멀리 보면 작은 콩. 인증 가게는 도장색 테두리
         const big = on || zoom >= 17;
         const r = on ? 15 : big ? 11 : 4;
@@ -233,11 +267,25 @@ export function TodayMap({ segments, here, visited, farm = [], foods = [], selec
       )}
       </View>
       <Text pointerEvents="none" style={[styles.credit, { color: t.sub }]}>© OpenStreetMap contributors</Text>
+      <ScaleBar zoom={zoom} lat={center.latitude} color={t.sub} top={size.h * 0.3 - 30} />
       <View style={[styles.controls, { top: size.h * 0.3 }]}>
         <MapBtn label="+" onPress={() => setZoom((z) => clampZoom(z + 1))} hint="확대" />
         <MapBtn label="−" onPress={() => setZoom((z) => clampZoom(z - 1))} hint="축소" />
         <MapBtn label="◎" onPress={() => (setPinned(null), setZoom(16))} hint="내 위치로" active={!pinned} />
       </View>
+    </View>
+  );
+}
+
+/** 축척: 60~120px 사이에 들어가는 50·100·200·500m 막대 */
+function ScaleBar({ zoom, lat, color, top }: { zoom: number; lat: number; color: string; top: number }) {
+  const mPerPx = (156543.03 * Math.cos((lat * Math.PI) / 180)) / 2 ** zoom;
+  const meters = [50, 100, 200, 500, 1000].find((m) => m / mPerPx >= 60) ?? 1000;
+  const px = meters / mPerPx;
+  return (
+    <View pointerEvents="none" style={[styles.scale, { top }]}>
+      <Text style={{ color, fontSize: 10, fontWeight: '600' }}>{meters >= 1000 ? `${meters / 1000}km` : `${meters}m`}</Text>
+      <View style={{ width: px, height: 5, borderColor: color, borderLeftWidth: 1.5, borderRightWidth: 1.5, borderBottomWidth: 1.5 }} />
     </View>
   );
 }
@@ -267,5 +315,8 @@ const styles = StyleSheet.create({
   bean: { position: 'absolute', borderWidth: 1.5, opacity: 0.9 },
   farm: { position: 'absolute', fontSize: 16 },
   me: { position: 'absolute', width: 34, height: 34, borderRadius: 17, borderWidth: 3, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  label: { position: 'absolute', width: 90, fontSize: 10, fontWeight: '600', textAlign: 'center', textShadowRadius: 3, textShadowOffset: { width: 0, height: 0 } },
+  dong: { position: 'absolute', width: 100, fontSize: 17, fontWeight: '800', textAlign: 'center', letterSpacing: 2, textShadowRadius: 4, textShadowOffset: { width: 0, height: 0 } },
+  scale: { position: 'absolute', left: 12, gap: 1 },
   credit: { position: 'absolute', left: 16, top: 104, fontSize: 9, opacity: 0.7 },
 });

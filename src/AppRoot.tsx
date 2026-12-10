@@ -147,6 +147,7 @@ function Home() {
         foods={foods}
         selectedFood={food?.id}
         onPickFood={setFood}
+        onTapEmpty={() => setFood(null)}
       />
 
       {tab === '지도' && (
