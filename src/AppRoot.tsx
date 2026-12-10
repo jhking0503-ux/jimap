@@ -21,6 +21,7 @@ import { useWalkTracker } from './hooks/useWalkTracker';
 import { useWeather } from './hooks/useWeather';
 import { useWeekSteps } from './hooks/useWeekSteps';
 import { PLACES, type Place } from './places/daeheung';
+import { useHere } from './hooks/useHere';
 import type { Food } from './places/food';
 import { NyangbanTab } from './screens/NyangbanTab';
 import { PlacesTab } from './screens/PlacesTab';
@@ -69,7 +70,9 @@ function Home() {
   const [arrived, setArrived] = useState<Place | null>(null);
 
   const { fullness, bonus } = useHunger(steps.steps);
-  const position = walk.day.segments.flat().at(-1) ?? subway.here;
+  const live = useHere();
+  // 지금 위치 우선. 위치를 못 잡았을 때만 오늘 걸은 마지막 점
+  const position = live.here ?? (walk.tracking ? walk.day.segments.flat().at(-1) : null) ?? subway.here;
   const [checkinsToday, setCheckinsToday] = useState(0);
   const game = useGame({ steps: steps.steps, tracking: walk.tracking, position, fullness, checkinsToday });
   const onCheckIn = useCallback(
@@ -90,11 +93,11 @@ function Home() {
   }, [arrived]);
 
   const km = (walk.day.segments.reduce((sum, s) => sum + pathLengthMeters(s), 0) / 1000).toFixed(1);
-  const message = steps.error ?? walk.error ?? (steps.available === false ? '이 기기는 만보기를 지원하지 않아요' : null);
+  const message = steps.error ?? walk.error ?? (live.denied ? '위치 권한을 켜야 내 위치가 보여요 (설정 → Expo Go → 위치)' : null) ?? (steps.available === false ? '이 기기는 만보기를 지원하지 않아요' : null);
   const next = subway.arrivals
     .filter((a) => a.secondsLeft != null)
     .sort((a, b) => a.secondsLeft! - b.secondsLeft!)[0];
-  const verdict = next && subway.here ? judge(next.secondsLeft!, walkMeters(subway.here)) : null;
+  const verdict = next && position ? judge(next.secondsLeft!, walkMeters(position)) : null;
   const pastDays = week.slice(-4, -1);
   const lowStreak = pastDays.length === 3 && pastDays.every((d) => d.steps < 1000);
 
