@@ -11,7 +11,7 @@ import type { Game } from '../hooks/useGame';
 import type { DaySteps } from '../hooks/useWeekSteps';
 import { PLACES } from '../places/daeheung';
 import { useTheme } from '../theme';
-import { DAEHEUNG_CENTER } from '../utils/geo';
+import { DAEHEUNG_CENTER, distanceMeters } from '../utils/geo';
 import { sunTimes } from '../weather/sun';
 import type { Weather } from '../weather/weather';
 
@@ -125,9 +125,12 @@ export function RumorTab({ game, weather, week, tracking, steps, here, onPickFoo
       </Section>
 
       <Section title="감다살 소문" right={<Text style={{ color: t.sub, fontSize: 12 }}>믿거나 말거나</Text>}>
-        {PLACES.map((p) => (
-          <Line key={p.id} left={`${p.name}: ${p.story}`} />
-        ))}
+        {[...PLACES]
+          .sort((a, b) => distanceMeters(here ?? DAEHEUNG_CENTER, a) - distanceMeters(here ?? DAEHEUNG_CENTER, b))
+          .slice(0, 8)
+          .map((p) => (
+            <Line key={p.id} left={`${p.name}: ${p.story}`} />
+          ))}
         <Line left="동네 행사·새 가게 소식은 곧." dim />
       </Section>
 

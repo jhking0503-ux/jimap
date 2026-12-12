@@ -1,24 +1,38 @@
 """소상공인 상가(상권)정보(공공데이터포털, 영업 중인 곳 기준·분기 갱신)로 맛집 목록을 만든다.
 사용: DATA_GO_KR_KEY 환경변수 + python3 -I scripts/sdsc-to-food.py src/places/food.ts
-- 대흥역 750m 안, 음식(I2)만, 주점·구내식당 제외
+- 마포구 전체 + 여의도(scripts/region 경계 안), 음식(I2)만, 주점·구내식당 제외
+- 앱 크기 줄이려고 좌표는 정수(1e-5도, 기준점 차이), 법정동은 번호로 줄여 넣는다
 - 키는 파일에 남기지 않는다 (받아서 목록만 앱에 넣음)
 - 인증 가게처럼 상가정보에 간판 이름이 안 잡히는 곳은 food.ts의 EXTRA에 손으로 둔다
 """
 import json, math, os, re, sys, time, urllib.parse, urllib.request
+from shapely.geometry import Point, shape
+from shapely.ops import unary_union
 
-C = (37.547699, 126.942345)
 K = urllib.parse.quote(os.environ['DATA_GO_KR_KEY'], safe='')
-items, page = [], 1
-while True:
-    u = (f'https://apis.data.go.kr/B553077/api/open/sdsc2/storeListInRadius?serviceKey={K}'
-         f'&pageNo={page}&numOfRows=1000&radius=760&cx={C[1]}&cy={C[0]}&indsLclsCd=I2&type=json')
-    r = json.load(urllib.request.urlopen(u, timeout=60))
-    got = r.get('body', {}).get('items') or []
-    items += got
-    if not got or len(items) >= int(r['body']['totalCount']):
-        break
-    page += 1
-    time.sleep(0.5)
+HERE = os.path.dirname(os.path.abspath(__file__))
+REG = unary_union([shape(json.load(open(os.path.join(HERE, 'region', f)))[0]['geojson']) for f in ('mapo.json', 'yeouido.json')])
+
+def fetch(q):
+    out, page = [], 1
+    while True:
+        u = f'https://apis.data.go.kr/B553077/api/open/sdsc2/{q}&serviceKey={K}&pageNo={page}&numOfRows=1000&indsLclsCd=I2&type=json'
+        for t in range(5):
+            try:
+                r = json.load(urllib.request.urlopen(u, timeout=60))
+                break
+            except Exception as e:  # 가끔 연결이 끊긴다
+                print('retry', page, e, file=sys.stderr)
+                time.sleep(2 + t * 2)
+        got = r.get('body', {}).get('items') or []
+        out += got
+        if not got or len(out) >= int(r['body']['totalCount']):
+            return out
+        page += 1
+        time.sleep(0.5)
+
+# 마포구 전체(시군구 코드) + 여의도(반경 2km로 받고 경계로 거름)
+items = fetch('storeListInDong?divId=signguCd&key=11440') + fetch('storeListInRadius?radius=2000&cx=126.9255&cy=37.5255')
 
 CAT = {
     '카페': 'cafe', '아이스크림/빙수': 'cafe',
@@ -52,29 +66,33 @@ def clean(n):
         n = f'{m.group(1)} {m.group(2)}{m.group(3)}'
     return n
 
-rows, seen = [], set()
+rows, seen, dongs = [], set(), []
+CATS = ['korean', 'soup', 'noodle', 'bunsik', 'seafood', 'meat', 'chicken', 'chinese', 'japanese', 'western', 'asian', 'cafe', 'bakery']
 for x in items:
     if x['indsMclsNm'].strip() in ('주점', '구내식당·뷔페'):
         continue
     cat = CAT.get(x['indsSclsNm'])
     if not cat:
         continue
-    d = math.hypot((x['lat'] - C[0]) * 111000, (x['lon'] - C[1]) * 88000)
-    if d > 750:
+    if not REG.contains(Point(x['lon'], x['lat'])):
         continue
-    name = clean((x['bizesNm'] + (' ' + x['brchNm'] if x['brchNm'] else '')).strip().replace('"', ''))
+    name = clean((x['bizesNm'] + (' ' + x['brchNm'] if x['brchNm'] else '')).strip().replace('"', '').replace('\\', ''))
     key = (name, round(x['lat'], 4), round(x['lon'], 4))
     if key in seen:
         continue
     seen.add(key)
-    rows.append(f"  ['s{x['bizesId'][-10:]}', \"{name}\", '{cat}', {x['lat']:.6f}, {x['lon']:.6f}, '{x['ldongNm']}'],")
+    d = x['ldongNm']
+    if d not in dongs:
+        dongs.append(d)
+    rows.append(f"['s{x['bizesId'][-10:]}',\"{name}\",{CATS.index(cat)},{round((x['lat'] - 37.5) * 1e5)},{round((x['lon'] - 126.85) * 1e5)},{dongs.index(d)}],")
 rows.sort()
 p = sys.argv[1]
 s = open(p, encoding='utf-8').read()
-a = s.index('const RAW: ')
-b = s.index('\n];', a) + 3
-s = s[:a] + 'const RAW: [string, string, FoodCat, number, number, string][] = [\n' + '\n'.join(rows) + '\n];' + s[b:]
-s = re.sub(r'/\*\* 상가정보 기준일: .*? \*/\n', '', s)
-s = s.replace('const RAW: ', f"/** 상가정보 기준일: {time.strftime('%Y-%m-%d')} 받음 (분기 갱신) */\nconst RAW: ", 1)
+a = s.index('/** 상가정보 기준일')
+b = s.index('\n];', s.index('const RAW: ', a)) + 3
+s = (s[:a] + f"/** 상가정보 기준일: {time.strftime('%Y-%m-%d')} 받음 (분기 갱신). 법정동 목록 */\n"
+     + 'const DONGS = ' + json.dumps(dongs, ensure_ascii=False) + ';\n'
+     + '/** [id, 이름, 업종 번호(CATS), (위도-37.5)×1e5, (경도-126.85)×1e5, 법정동 번호] */\n'
+     + 'const RAW: [string, string, number, number, number, number][] = [\n' + '\n'.join(rows) + '\n];' + s[b:])
 open(p, 'w', encoding='utf-8').write(s)
-print(len(rows), 'shops')
+print(len(rows), 'shops', len(dongs), 'dongs')

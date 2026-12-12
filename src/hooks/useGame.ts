@@ -6,9 +6,9 @@ import { scheduleSunset } from '../character/nag';
 import { PROOF_LINES, provePickup } from '../character/plogging';
 import { askOpenSettings } from '../character/permits';
 import { doubt, loadDone, REWARD, saveDone, todaysQuests, type QuestCtx } from '../quests/daily';
-import { farmPoints, FARM_RADIUS_M } from '../places/farm';
+import { farmCell, farmPoints, FARM_RADIUS_M } from '../places/farm';
 import { distanceMeters, type LatLng } from '../utils/geo';
-import { isFound, NOTES } from '../character/hideSeek';
+import { isFound, NOTES, pickHide } from '../character/hideSeek';
 
 /**
  * 냥반 키우기 상태 한곳 모음: 기분·체통·친밀도, 간식·재료·소품, 프로필, 일일 퀘스트, 파밍, 노을 알림.
@@ -63,7 +63,7 @@ export function useGame(opts: { steps: number; tracking: boolean; position: LatL
   useEffect(() => {
     const p = petRef.current;
     if (!p || !position) return;
-    const hit = farmPoints().find((f) => !p.farmed.includes(f.id) && distanceMeters(f, position) <= FARM_RADIUS_M);
+    const hit = farmPoints(position).find((f) => !p.farmed.includes(f.id) && distanceMeters(f, position) <= FARM_RADIUS_M);
     if (!hit) return;
     const r = P.farm(p, hit.id);
     if (r) {
@@ -76,6 +76,11 @@ export function useGame(opts: { steps: number; tracking: boolean; position: LatL
   useEffect(() => {
     const p = petRef.current;
     if (!p?.away || !p.hide || !position) return;
+    // 위치 모를 때 정한 숨은 곳 → 처음 위치를 알면 근처(2km)로 다시 고른다 (여의도에 있는데 대흥에 숨으면 못 찾음)
+    if (!p.hide.near) {
+      update({ ...p, hide: { ...pickHide(p.hide.since, p.lastHide, position), easy: p.hide.easy } });
+      return;
+    }
     if (!isFound(p.hide, position)) return;
     const r = P.foundHim(p);
     update(r.p);
@@ -139,10 +144,11 @@ export function useGame(opts: { steps: number; tracking: boolean; position: LatL
     shout(r.text);
   };
 
-  // 파밍 포인트: 시간대(시)와 주운 목록이 바뀔 때만 다시 계산 (지도 다시 그리기 줄이기)
+  // 파밍 포인트: 시간대(시)·격자 칸·주운 목록이 바뀔 때만 다시 계산 (지도 다시 그리기 줄이기)
   const hourKey = new Date().getHours();
+  const cellKey = farmCell(position);
   const farmed = pet?.farmed;
-  const farm = useMemo(() => farmPoints().filter((f) => !farmed?.includes(f.id)), [farmed, hourKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const farm = useMemo(() => farmPoints(position).filter((f) => !farmed?.includes(f.id)), [farmed, hourKey, cellKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return {
     /** 안 되는 이유 등 냥반이 말풍선으로 한마디 */

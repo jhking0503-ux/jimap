@@ -27,6 +27,8 @@ export function PlacesTab({ visits, here }: { visits: Record<string, string>; he
 
   const from = here ?? DAEHEUNG_CENTER;
   const stamped = PLACES.filter((p) => visits[p.id]);
+  // 가까운 순 (마포구·여의도 전체라 멀리 있는 건 뒤로)
+  const byDist = [...PLACES].sort((a, b) => distanceMeters(from, a) - distanceMeters(from, b));
   // 임장 코스: 지금 위치에서 가까운 순서로 찜한 곳을 잇는다 (간단한 최근접 이웃)
   const course: typeof PLACES = [];
   let cur: LatLng = from;
@@ -51,7 +53,7 @@ export function PlacesTab({ visits, here }: { visits: Record<string, string>; he
       </Section>
 
       <Section title="동네 임장" right={<Text style={{ color: t.sub, fontSize: 12 }}>구경은 공짜, 보상은 가야</Text>}>
-        {PLACES.map((p) => {
+        {byDist.map((p) => {
           const d = Math.round(distanceMeters(from, p));
           const on = jjim.includes(p.id);
           return (
@@ -69,7 +71,7 @@ export function PlacesTab({ visits, here }: { visits: Record<string, string>; he
         })}
         <View style={[styles.card, styles.fog, { borderColor: t.border }]}>
           <Text style={{ color: t.sub, fontSize: 13, flex: 1 }}>
-            안개 낀 매물들. 대흥동 장소 10~15곳이 곧 들어와요. 어떤 곳인지는 근처까지 가야 보여요.
+            안개 낀 매물 더 있음. 사장님 가게는 곧.
           </Text>
         </View>
       </Section>

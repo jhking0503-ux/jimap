@@ -4,7 +4,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { Image } from 'react-native';
 import Svg, { G, Path } from 'react-native-svg';
 import { NYANGBAN_FACES } from '../character/faces';
-import { SHAPES, SHAPE_UNIT } from '../map/daeheungShapes';
+import { CELLS } from '../map/regionShapes';
 import { CAT_ICON, type Food } from '../places/food';
 import type { WalkPoint } from '../storage/walkStore';
 import { PLACES } from '../places/daeheung';
@@ -13,13 +13,17 @@ import { DAEHEUNG_CENTER, type LatLng } from '../utils/geo';
 import { setThemeMode, useTheme } from '../theme';
 
 /**
- * 우리만의 그림 지도: 대흥동 길·건물·공원 모양(OSM에서 받아 앱에 내장)을 직접 그린다.
+ * 우리만의 그림 지도: 마포구 + 여의도 길·건물·공원·물 모양(OSM, 앱에 내장)을 칸(z14 타일) 단위로 그린다.
  * 지도 서버·타일 호출이 없어 무료이고 출시 후에도 그대로 쓸 수 있다. 출처 표기는 유지.
- * 밤산책 라임 테마에 맞춰 단순하게: 다크는 남색 동네에 라임 길, 라이트는 종이색 동네.
- * 데이터 범위(대흥역 반경 약 650m) 밖은 빈 바탕으로 보인다.
+ * 화면에 걸친 칸만 그리고, 멀리 볼 땐 건물(z14 이하)·오솔길(z15 이하)을 뺀다.
+ * 데이터 범위 밖은 빈 바탕으로 보인다.
  * - 한 손가락 드래그로 이동, 두 손가락으로 확대·축소(놓으면 가까운 단계로 맞춤), +/− 버튼, 내 위치 버튼
  */
-const MIN_ZOOM = 14;
+const MIN_ZOOM = 13;
+/** 모양 좌표 단위: z16 월드 픽셀의 1/2 */
+const SHAPE_UNIT = 0.5;
+/** 칸 = z14 타일 = z16 월드 1024px */
+const CELL16 = 1024;
 const MAX_ZOOM = 18;
 const TILE = 256;
 
@@ -29,8 +33,8 @@ const TILE = 256;
  * 길 폭은 실제 미터 기준이라 확대하면 같이 굵어진다 (단위: SHAPE_UNIT)
  */
 const PALETTE = {
-  dark: { land: '#141A29', building: '#1F2741', buildingEdge: '#2E3A5E', green: '#1E4031', greenEdge: '#2C5E47', school: '#1D2B49', casing: '#0A0D15', majorCasing: '#05070C', major: '#B9C4E2', minor: '#7D89A8', foot: '#8C9BC4', label: '#D5DBEA', halo: '#141A29', dong: '#8B95B0' },
-  light: { land: '#F1EFEA', building: '#E5E1D8', buildingEdge: '#CFC9BC', green: '#CFE8C0', greenEdge: '#A9D394', school: '#DDE8F4', casing: '#D3CEC4', majorCasing: '#D9BF7A', major: '#FCEFC7', minor: '#FFFFFF', foot: '#A3AE86', label: '#4A4F5C', halo: '#F1EFEA', dong: '#7C8190' },
+  dark: { water: '#0E2440', land: '#141A29', building: '#1F2741', buildingEdge: '#2E3A5E', green: '#1E4031', greenEdge: '#2C5E47', school: '#1D2B49', casing: '#0A0D15', majorCasing: '#05070C', major: '#B9C4E2', minor: '#7D89A8', foot: '#8C9BC4', label: '#D5DBEA', halo: '#141A29', dong: '#8B95B0' },
+  light: { water: '#AFD3EE', land: '#F1EFEA', building: '#E5E1D8', buildingEdge: '#CFC9BC', green: '#CFE8C0', greenEdge: '#A9D394', school: '#DDE8F4', casing: '#D3CEC4', majorCasing: '#D9BF7A', major: '#FCEFC7', minor: '#FFFFFF', foot: '#A3AE86', label: '#4A4F5C', halo: '#F1EFEA', dong: '#7C8190' },
 };
 const WIDTH = { major: 16, minor: 8, foot: 2.2 };
 const CENTER16 = project(DAEHEUNG_CENTER, 16);
@@ -253,24 +257,48 @@ export const TodayMap = memo(function TodayMap({ segments, here, visited, farm =
     )
     .join('');
   const svgTransform = `translate(${CENTER16.x * k - originX + mw} ${CENTER16.y * k - originY + mh}) scale(${SHAPE_UNIT * k})`;
+  // 화면(+여유)에 걸친 칸 범위 (z14 타일 번호)
+  const c0x = Math.floor((originX - mw) / k / CELL16);
+  const c1x = Math.floor((originX + size.w + mw) / k / CELL16);
+  const c0y = Math.floor((originY - mh) / k / CELL16);
+  const c1y = Math.floor((originY + size.h + mh) / k / CELL16);
+  const cellKey = `${c0x}_${c1x}_${c0y}_${c1y}_${zoom <= 14 ? 0 : zoom <= 15 ? 1 : 2}`;
+  // 보이는 칸들의 모양을 겹 별로 잇는다 (칸이 바뀔 때만)
+  const shapes = useMemo(() => {
+    const out = { water: '', green: '', school: '', building: '', major: '', minor: '', foot: '' };
+    const [x0, x1, y0, y1, lv] = cellKey.split('_').map(Number);
+    for (let x = x0; x <= x1; x++)
+      for (let y = y0; y <= y1; y++) {
+        const c = CELLS[`${x}_${y}`];
+        if (!c) continue;
+        out.water += c.water ?? '';
+        out.green += c.green ?? '';
+        out.school += c.school ?? '';
+        out.major += c.major ?? '';
+        out.minor += c.minor ?? '';
+        if (lv >= 1) out.building += c.building ?? '';
+        if (lv >= 2) out.foot += c.foot ?? '';
+      }
+    return out;
+  }, [cellKey]);
   const svgLayer = useMemo(
     () => (
       <Svg style={{ position: 'absolute', left: -mw, top: -mh, width: size.w + mw * 2, height: size.h + mh * 2 }} pointerEvents="none">
         <G transform={svgTransform}>
-          <Path d={SHAPES.green} fill={pal.green} />
-          <Path d={SHAPES.school} fill={pal.school} />
-          <Path d={SHAPES.green} fill="none" stroke={pal.greenEdge} strokeWidth={1} />
-          <Path d={SHAPES.building} fill={pal.building} stroke={pal.buildingEdge} strokeWidth={0.9} strokeLinejoin="miter" />
-          <Path d={SHAPES.major} stroke={pal.majorCasing} strokeWidth={WIDTH.major + 4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-          <Path d={SHAPES.minor} stroke={pal.casing} strokeWidth={WIDTH.minor + 2.5} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-          <Path d={SHAPES.foot} stroke={pal.foot} strokeWidth={WIDTH.foot} strokeDasharray="0.1 6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-          <Path d={SHAPES.minor} stroke={pal.minor} strokeWidth={WIDTH.minor} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-          <Path d={SHAPES.major} stroke={pal.major} strokeWidth={WIDTH.major} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+          {shapes.water ? <Path d={shapes.water} fill={pal.water} /> : null}
+          {shapes.green ? <Path d={shapes.green} fill={pal.green} stroke={pal.greenEdge} strokeWidth={1} /> : null}
+          {shapes.school ? <Path d={shapes.school} fill={pal.school} /> : null}
+          {shapes.building ? <Path d={shapes.building} fill={pal.building} stroke={pal.buildingEdge} strokeWidth={0.9} strokeLinejoin="miter" /> : null}
+          {shapes.major ? <Path d={shapes.major} stroke={pal.majorCasing} strokeWidth={WIDTH.major + 4} strokeLinecap="round" strokeLinejoin="round" fill="none" /> : null}
+          {shapes.minor ? <Path d={shapes.minor} stroke={pal.casing} strokeWidth={WIDTH.minor + 2.5} strokeLinecap="round" strokeLinejoin="round" fill="none" /> : null}
+          {shapes.foot ? <Path d={shapes.foot} stroke={pal.foot} strokeWidth={WIDTH.foot} strokeDasharray="0.1 6" strokeLinecap="round" strokeLinejoin="round" fill="none" /> : null}
+          {shapes.minor ? <Path d={shapes.minor} stroke={pal.minor} strokeWidth={WIDTH.minor} strokeLinecap="round" strokeLinejoin="round" fill="none" /> : null}
+          {shapes.major ? <Path d={shapes.major} stroke={pal.major} strokeWidth={WIDTH.major} strokeLinecap="round" strokeLinejoin="round" fill="none" /> : null}
         </G>
         {walkD ? <Path d={walkD} stroke={lime} strokeWidth={6} strokeOpacity={0.9} strokeLinecap="round" strokeLinejoin="round" fill="none" /> : null}
       </Svg>
     ),
-    [svgTransform, pal, walkD, lime, mw, mh, size.w, size.h],
+    [svgTransform, shapes, pal, walkD, lime, mw, mh, size.w, size.h],
   );
 
   // 가게 딱지: 화면(+여유) 안, 화면 가운데에서 가까운 순으로 개수 제한
@@ -302,6 +330,7 @@ export const TodayMap = memo(function TodayMap({ segments, here, visited, farm =
       {svgLayer}
       {zoom <= 16 &&
         DONG_LABELS.map((d) => {
+          if (zoom < d.z) return null;
           const p = toScreen(d);
           if (p.x < -60 || p.y < -20 || p.x > size.w + 60 || p.y > size.h + 20) return null;
           return (

@@ -3,22 +3,27 @@ import { distanceMeters, type LatLng } from '../utils/geo';
 
 /**
  * 냥반 가출 숨바꼭질 (서버 없이 폰에서만).
- * 가출하면 대흥동 장소 12곳 중 한 곳 근처에 숨는다. 지도에 넓은 힌트 원 → 시간이 지나거나 가까워지면
+ * 가출하면 장소 중 한 곳(내 위치 2km 안 우선)에 숨는다. 지도에 넓은 힌트 원 → 시간이 지나거나 가까워지면
  * 이름 일부 힌트 → 걸을수록 "따뜻해/차가워". 40m 안에 들어가면 찾는다.
  */
 /** easy: "그냥 길 알려줘"를 누름 → 화살표 정확, 보상 절반 */
-export type Hide = { placeId: string; latitude: number; longitude: number; since: number; easy?: boolean };
+/** near: 내 위치 근처(2km)로 다시 고른 뒤 */
+export type Hide = { placeId: string; latitude: number; longitude: number; since: number; easy?: boolean; near?: boolean };
 
 export const FIND_RADIUS_M = 40;
 const CIRCLE_R = 230; // 힌트 원 반지름. 숨은 곳이 늘 이 원 안에 들어오게 중심을 최대 150m만 비튼다
 
 export const NOTES = ['찾지 마라. 진짜로.', '골목 바람 쐬러 간다. 따라오지 마라.', '밥은 밖에서 먹는 거라며. 그래서 나왔다.', '나 없어도 잘 살아라. (찾으면 봐준다)'];
 
-/** 숨을 곳 고르기: 방금 숨었던 곳은 빼고 */
-export function pickHide(now: number, last?: string | null): Hide {
-  const pool = PLACES.filter((p) => p.id !== last);
+/** 숨을 곳 고르기: 방금 숨었던 곳은 빼고, 위치를 알면 2km 안에서 */
+export function pickHide(now: number, last?: string | null, near?: LatLng | null): Hide {
+  let pool = PLACES.filter((p) => p.id !== last);
+  if (near) {
+    const close = pool.filter((p) => distanceMeters(p, near) < 2000);
+    if (close.length) pool = close;
+  }
   const p = pool[Math.floor(now / 1000) % pool.length];
-  return { placeId: p.id, latitude: p.latitude, longitude: p.longitude, since: now };
+  return { placeId: p.id, latitude: p.latitude, longitude: p.longitude, since: now, near: !!near };
 }
 
 /** 지도에 그릴 힌트 원 (중심을 일부러 비튼다) */

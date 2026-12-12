@@ -49,10 +49,24 @@ export const LABELS: MapLabel[] = [
 ];
 
 /** 동 이름 (크게, 멀리 볼 때) */
-export const DONG_LABELS: { name: string; latitude: number; longitude: number }[] = [
-  { name: '신수동', latitude: 37.54850, longitude: 126.93777 },
-  { name: '노고산동', latitude: 37.55348, longitude: 126.93754 },
-  { name: '대흥동', latitude: 37.54741, longitude: 126.94272 },
-  { name: '염리동', latitude: 37.54672, longitude: 126.94602 },
-  { name: '공덕동', latitude: 37.54543, longitude: 126.94898 },
+/** 동 이름. z = 이 단계부터 보임 (멀리 볼 땐 큰 동만). z16까지만 그린다 */
+export const DONG_LABELS: { name: string; latitude: number; longitude: number; z: number }[] = [
+  { name: '신수동', latitude: 37.5485, longitude: 126.93777, z: 15 },
+  { name: '노고산동', latitude: 37.55348, longitude: 126.93754, z: 15 },
+  { name: '대흥동', latitude: 37.54741, longitude: 126.94272, z: 13 },
+  { name: '염리동', latitude: 37.54672, longitude: 126.94602, z: 15 },
+  { name: '공덕동', latitude: 37.54543, longitude: 126.95198, z: 13 },
+  { name: '아현동', latitude: 37.550562, longitude: 126.952512, z: 14 },
+  { name: '도화동', latitude: 37.538639, longitude: 126.949243, z: 14 },
+  { name: '용강동', latitude: 37.541585, longitude: 126.942632, z: 14 },
+  { name: '상수동', latitude: 37.54743, longitude: 126.92473, z: 14 },
+  { name: '서교동', latitude: 37.553, longitude: 126.9205, z: 13 },
+  { name: '동교동', latitude: 37.557142, longitude: 126.92619, z: 15 },
+  { name: '합정동', latitude: 37.547785, longitude: 126.909564, z: 13 },
+  { name: '망원동', latitude: 37.556024, longitude: 126.900975, z: 13 },
+  { name: '연남동', latitude: 37.56266, longitude: 126.922611, z: 13 },
+  { name: '성산동', latitude: 37.5655, longitude: 126.9075, z: 13 },
+  { name: '중동', latitude: 37.57191, longitude: 126.90557, z: 15 },
+  { name: '상암동', latitude: 37.5765, longitude: 126.8885, z: 13 },
+  { name: '여의도동', latitude: 37.526709, longitude: 126.9238, z: 13 },
 ];
